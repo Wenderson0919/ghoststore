@@ -579,7 +579,7 @@
           <span class="text-base">💠</span>
           <div>
             <h3 class="text-xs sm:text-sm font-extrabold text-white uppercase tracking-wide">Pagamento PIX • Mercado Pago</h3>
-            <p class="text-[10px] text-zinc-400">Liberação automática do chat após aprovação do PIX</p>
+            <p class="text-[10px] text-zinc-400">Confirmação automática mesmo fora do navegador + chat instantâneo</p>
           </div>
         </div>
         <button type="button" onclick="closeModal('checkoutModal')" class="text-zinc-400 hover:text-white p-1 cursor-pointer">✕</button>
@@ -616,7 +616,7 @@
             Gerar QR Code PIX (Mercado Pago)
           </button>
           <p class="text-[11px] text-zinc-400 text-center">
-            Assim que o PIX for pago, o chat de entrega abre automaticamente.
+            Mesmo se fechar o navegador e pagar depois, o pagamento é confirmado e o chat abre automaticamente.
           </p>
         </div>
 
@@ -987,7 +987,7 @@
   <div id="cookiesModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
     <div class="bg-[#0d0c11] border border-purple-500/35 rounded-2xl max-w-sm w-full p-5 space-y-3.5">
       <h3 class="text-sm font-extrabold text-white">Políticas de Cookies</h3>
-      <p class="text-xs text-zinc-300 leading-relaxed">Usamos armazenamento local apenas para manter sua sessão autenticada e seu carrinho ativo.</p>
+      <p class="text-xs text-zinc-300 leading-relaxed">Usamos armazenamento local apenas para manter sua sessão autenticada, seu carrinho ativo e recuperar pagamentos PIX pendentes caso você saia do navegador.</p>
       <button type="button" onclick="closeModal('cookiesModal')" class="w-full h-9 rounded-full btn-ghost-purple text-xs font-bold uppercase cursor-pointer">Entendi</button>
     </div>
   </div>
@@ -1000,6 +1000,8 @@
     const SUPABASE_KEY = 'sb_publishable_ePauhWHCqwKa_r3W8SWHhQ_HxKVpsvn';
     const ADMIN_EMAIL = 'reiswenderson135@gmail.com';
     const BRAND_IMAGE_URL = 'https://ghostsstore.shop/cdn/s/ZVgfPOdnvEIuvTG29GNUVI/attachments/17705997269306957imagem.webp';
+    const PENDING_MP_STORAGE_KEY = 'ghost_pending_mp_payment';
+    const AUTO_OPENED_ORDERS_KEY = 'ghost_auto_opened_orders';
 
     // CONFIGURE AQUI OS LINKS DAS SUAS REDES SOCIAIS
     const SOCIAL_LINKS = {
@@ -1056,7 +1058,6 @@
           const d = imgData.data;
           for (let i = 0; i < d.length; i += 4) {
             const r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
-            // Torna transparente o fundo branco/claro do ícone, mantendo só o fantasma
             if (a < 20 || (r > 210 && g > 210 && b > 210)) {
               d[i + 3] = 0;
             } else {
@@ -1069,9 +1070,7 @@
           ctx.putImageData(imgData, 0, 0);
           svg.classList.add('hidden');
           canvas.classList.remove('hidden');
-        } catch (_e) {
-          // Mantém o SVG nítido caso o servidor bloqueie leitura de pixels
-        }
+        } catch (_e) {}
       };
       img.src = BRAND_IMAGE_URL;
     }
@@ -1087,6 +1086,58 @@
       return String(str ?? '')
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function savePendingMpPayment(payload) {
+      try {
+        if (!payload || !payload.payment_id) return;
+        localStorage.setItem(PENDING_MP_STORAGE_KEY, JSON.stringify({
+          ...payload,
+          saved_at: Date.now()
+        }));
+      } catch (_e) {}
+    }
+
+    function getPendingMpPayment() {
+      try {
+        const raw = localStorage.getItem(PENDING_MP_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.payment_id) return null;
+        // Expira após 24h
+        if (parsed.saved_at && Date.now() - parsed.saved_at > 24 * 60 * 60 * 1000) {
+          clearPendingMpPayment();
+          return null;
+        }
+        return parsed;
+      } catch (_e) {
+        return null;
+      }
+    }
+
+    function clearPendingMpPayment() {
+      try {
+        localStorage.removeItem(PENDING_MP_STORAGE_KEY);
+      } catch (_e) {}
+    }
+
+    function markOrderAutoOpened(orderId) {
+      try {
+        const arr = JSON.parse(localStorage.getItem(AUTO_OPENED_ORDERS_KEY) || '[]');
+        if (!arr.includes(orderId)) {
+          arr.push(orderId);
+          localStorage.setItem(AUTO_OPENED_ORDERS_KEY, JSON.stringify(arr.slice(-30)));
+        }
+      } catch (_e) {}
+    }
+
+    function wasOrderAutoOpened(orderId) {
+      try {
+        const arr = JSON.parse(localStorage.getItem(AUTO_OPENED_ORDERS_KEY) || '[]');
+        return arr.includes(orderId);
+      } catch (_e) {
+        return false;
+      }
     }
 
     const FALLBACK_PRODUCTS = [
@@ -1117,6 +1168,8 @@
       pixTimerInterval: null,
       mpPollInterval: null,
       mpPaymentId: null,
+      checkoutItems: null,
+      checkoutTotal: 0,
       currentUser: null,
       currentProfile: null,
       pendingCheckoutItems: null,
@@ -1125,7 +1178,9 @@
       activeChatOrder: null,
       chatChannel: null,
       chatPollInterval: null,
-      lastRenderedMsgCount: 0
+      lastRenderedMsgCount: 0,
+      userOrdersChannel: null,
+      resumingPayment: false
     };
 
     const formatBRL = (val) => Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -1257,7 +1312,10 @@
       window.addEventListener('resize', setupCanvas, { passive: true });
       document.addEventListener('visibilitychange', () => {
         if (document.hidden && animId) { cancelAnimationFrame(animId); animId = null; }
-        else if (!document.hidden && !animId) renderSnow();
+        else if (!document.hidden && !animId) {
+          renderSnow();
+          if (state.currentUser) resumePendingPaymentOrOrder();
+        }
       });
     }
 
@@ -1384,8 +1442,50 @@
       openModal('authModal'); switchUserPanel('admin'); switchAdminSubTab('products'); startEditProduct(productId);
     }
 
+    function subscribeToUserOrdersRealtime(email) {
+      if (state.userOrdersChannel) {
+        supabaseClient.removeChannel(state.userOrdersChannel);
+        state.userOrdersChannel = null;
+      }
+      if (!email) return;
+
+      state.userOrdersChannel = supabaseClient
+        .channel(`user-orders-${email}`)
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'orders', filter: `customer_email=eq.${email.toLowerCase()}` },
+          async (payload) => {
+            await loadLoggedUserOrders();
+            const ord = payload?.new;
+            if (
+              ord &&
+              ord.id &&
+              (ord.status === 'pago' || ord.status === 'approved' || ord.status === 'paid' || ord.status === 'entregue') &&
+              !wasOrderAutoOpened(ord.id) &&
+              (!state.activeChatOrder || state.activeChatOrder.id !== ord.id)
+            ) {
+              clearPendingMpPayment();
+              markOrderAutoOpened(ord.id);
+              document.getElementById('welcomeOverlay')?.classList.add('is-hidden');
+              await openOrderChat(ord.id);
+            }
+          }
+        )
+        .subscribe();
+    }
+
     async function loadUserProfile(user) {
-      if (!user) { state.currentUser = null; state.currentProfile = null; updateAuthUI(); renderCatalog(); return; }
+      if (!user) {
+        if (state.userOrdersChannel) {
+          supabaseClient.removeChannel(state.userOrdersChannel);
+          state.userOrdersChannel = null;
+        }
+        state.currentUser = null;
+        state.currentProfile = null;
+        updateAuthUI();
+        renderCatalog();
+        return;
+      }
       state.currentUser = user;
       const fallbackName = user.user_metadata?.full_name || user.email.split('@')[0];
       const adminFlag = user.email.trim().toLowerCase() === ADMIN_EMAIL;
@@ -1396,7 +1496,10 @@
         if (data) state.currentProfile = { ...data, role: adminFlag ? 'admin' : 'customer' };
       } catch (_e) {}
 
-      updateAuthUI(); renderCatalog();
+      updateAuthUI();
+      renderCatalog();
+      subscribeToUserOrdersRealtime(user.email);
+      await resumePendingPaymentOrOrder();
     }
 
     function updateAuthUI() {
@@ -1459,6 +1562,75 @@
       }
     }
 
+    async function resumePendingPaymentOrOrder() {
+      if (!state.currentUser || !state.currentUser.email || state.resumingPayment) return;
+      state.resumingPayment = true;
+      const email = state.currentUser.email.trim().toLowerCase();
+
+      try {
+        // 1. Verifica se há pagamento PIX pendente salvo localmente
+        const pending = getPendingMpPayment();
+        if (pending && pending.payment_id && (!pending.email || pending.email.toLowerCase() === email)) {
+          const { data, error } = await withTimeout(
+            supabaseClient.functions.invoke('mercadopago-pix', {
+              body: {
+                action: 'check',
+                payment_id: String(pending.payment_id),
+                email,
+                phone: pending.phone || '',
+                items: pending.items || [],
+                amount: pending.amount || 0,
+                coupon: pending.coupon || null
+              }
+            }),
+            10000
+          );
+
+          if (!error && data?.status === 'approved' && data?.order_id) {
+            clearPendingMpPayment();
+            markOrderAutoOpened(data.order_id);
+            state.cart = [];
+            saveCart();
+            await loadLoggedUserOrders();
+            document.getElementById('welcomeOverlay')?.classList.add('is-hidden');
+            if (!state.activeChatOrder || state.activeChatOrder.id !== data.order_id) {
+              await openOrderChat(data.order_id);
+            }
+            return;
+          }
+        }
+
+        // 2. Verifica se já existe pedido confirmado/pago no banco que ainda não foi aberto automaticamente
+        const { data: orders } = await withTimeout(
+          supabaseClient
+            .from('orders')
+            .select('id, status, created_at')
+            .eq('customer_email', email)
+            .in('status', ['pago', 'approved', 'paid', 'entregue'])
+            .order('created_at', { ascending: false })
+            .limit(3),
+          5000
+        );
+
+        if (Array.isArray(orders) && orders.length > 0) {
+          const newest = orders[0];
+          const ageMs = Date.now() - new Date(newest.created_at).getTime();
+          if (!wasOrderAutoOpened(newest.id) && ageMs < 6 * 60 * 60 * 1000) {
+            clearPendingMpPayment();
+            markOrderAutoOpened(newest.id);
+            document.getElementById('welcomeOverlay')?.classList.add('is-hidden');
+            if (!state.activeChatOrder || state.activeChatOrder.id !== newest.id) {
+              await openOrderChat(newest.id);
+            }
+          }
+        }
+      } catch (_err) {
+        // Silencioso ao retomar em background
+      } finally {
+        state.resumingPayment = false;
+      }
+    }
+
     async function handleRegisterSubmit(e) {
       e.preventDefault(); hideAuthFeedback();
       const fullName = document.getElementById('regName').value.trim();
@@ -1509,15 +1681,24 @@
 
     async function handleLogout() {
       try { await withTimeout(supabaseClient.auth.signOut(), 4000); } catch (_e) {}
+      if (state.userOrdersChannel) {
+        supabaseClient.removeChannel(state.userOrdersChannel);
+        state.userOrdersChannel = null;
+      }
       closeOrderChat(); state.currentUser = null; state.currentProfile = null; state.pendingCheckoutItems = null;
       resetAdminForm(); updateAuthUI(); renderCatalog(); switchAuthMode('login');
     }
 
     function renderStatusBadge(status) {
       const delivered = status === 'entregue' || status === 'delivered';
-      return delivered
-        ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[9px] font-bold uppercase">Entregue</span>'
-        : '<span class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[9px] font-bold uppercase">Aguardando</span>';
+      const paid = status === 'pago' || status === 'approved' || status === 'paid';
+      if (delivered) {
+        return '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[9px] font-bold uppercase">Entregue</span>';
+      }
+      if (paid) {
+        return '<span class="px-2 py-0.5 rounded-full bg-purple-500/20 border border-purple-500/40 text-purple-200 text-[9px] font-bold uppercase">Pago</span>';
+      }
+      return '<span class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[9px] font-bold uppercase">Aguardando</span>';
     }
 
     function formatOrderItemsInline(items) {
@@ -1607,6 +1788,7 @@
     async function openOrderChat(orderId) {
       if (!orderId) return;
       closeOrderChat(false); closeModal('authModal'); closeModal('checkoutModal'); openModal('orderChatModal');
+      markOrderAutoOpened(orderId);
       const msgBox = document.getElementById('chatMessagesContainer');
       msgBox.innerHTML = '<p class="text-xs text-zinc-400 text-center py-8">Abrindo conversa do pedido...</p>';
 
@@ -1636,6 +1818,7 @@
       if (!order) return;
       const shortId = String(order.id).slice(0, 8).toUpperCase();
       const delivered = order.status === 'entregue' || order.status === 'delivered';
+      const paid = order.status === 'pago' || order.status === 'approved' || order.status === 'paid';
       const isAdmin = isCurrentUserAdmin();
 
       document.getElementById('chatOrderTitle').textContent = `Pedido #${shortId}`;
@@ -1644,10 +1827,16 @@
       document.getElementById('chatOrderTotal').textContent = formatBRL(order.total_amount);
 
       const badge = document.getElementById('chatOrderStatusBadge');
-      badge.textContent = delivered ? 'Entregue' : 'Aguardando';
-      badge.className = delivered
-        ? 'px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold uppercase bg-emerald-500/20 border border-emerald-500/40 text-emerald-300'
-        : 'px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold uppercase bg-amber-500/20 border border-amber-500/40 text-amber-300';
+      if (delivered) {
+        badge.textContent = 'Entregue';
+        badge.className = 'px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold uppercase bg-emerald-500/20 border border-emerald-500/40 text-emerald-300';
+      } else if (paid) {
+        badge.textContent = 'Pago';
+        badge.className = 'px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold uppercase bg-purple-500/20 border border-purple-500/40 text-purple-200';
+      } else {
+        badge.textContent = 'Aguardando';
+        badge.className = 'px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold uppercase bg-amber-500/20 border border-amber-500/40 text-amber-300';
+      }
 
       const btnDelivered = document.getElementById('btnMarkOrderDelivered');
       const waLink = document.getElementById('chatWhatsappLink');
@@ -2193,7 +2382,8 @@
               email,
               phone,
               description: `GHOST STORE: ${desc}`,
-              items: state.checkoutItems
+              items: state.checkoutItems,
+              coupon: state.coupon
             }
           }),
           15000
@@ -2205,6 +2395,15 @@
 
         state.mpPaymentId = String(data.payment_id);
         phoneInput.disabled = true;
+
+        savePendingMpPayment({
+          payment_id: state.mpPaymentId,
+          email,
+          phone,
+          items: state.checkoutItems,
+          amount: state.checkoutTotal,
+          coupon: state.coupon
+        });
 
         document.getElementById('mpPaymentIdDisplay').textContent = `#${state.mpPaymentId}`;
         document.getElementById('pixCopyInput').value = data.qr_code;
@@ -2235,11 +2434,14 @@
     }
 
     async function checkMercadoPagoStatus(manualClick = false) {
-      if (!state.mpPaymentId || !state.currentUser) return;
+      const pending = getPendingMpPayment();
+      const paymentId = state.mpPaymentId || pending?.payment_id;
+      if (!paymentId || !state.currentUser) return;
+
       const statusText = document.getElementById('mpPollingStatusText');
       const checkBtn = document.getElementById('btnCheckMpNow');
 
-      if (manualClick) {
+      if (manualClick && checkBtn && statusText) {
         checkBtn.disabled = true;
         statusText.textContent = 'Consultando Mercado Pago...';
       }
@@ -2249,12 +2451,12 @@
           supabaseClient.functions.invoke('mercadopago-pix', {
             body: {
               action: 'check',
-              payment_id: state.mpPaymentId,
+              payment_id: String(paymentId),
               email: state.currentUser.email.trim().toLowerCase(),
-              phone: document.getElementById('checkoutPhone').value.trim(),
-              items: state.checkoutItems,
-              amount: state.checkoutTotal,
-              coupon: state.coupon
+              phone: document.getElementById('checkoutPhone')?.value.trim() || pending?.phone || '',
+              items: state.checkoutItems || pending?.items || [],
+              amount: state.checkoutTotal || pending?.amount || 0,
+              coupon: state.coupon || pending?.coupon || null
             }
           }),
           10000
@@ -2265,7 +2467,9 @@
 
         if (data?.status === 'approved' && data?.order_id) {
           stopCheckoutTimers();
-          statusText.textContent = 'Pagamento aprovado! Abrindo chat de entrega...';
+          clearPendingMpPayment();
+          markOrderAutoOpened(data.order_id);
+          if (statusText) statusText.textContent = 'Pagamento aprovado! Abrindo chat de entrega...';
 
           state.cart = [];
           saveCart();
@@ -2277,13 +2481,13 @@
           return;
         }
 
-        if (manualClick) {
+        if (manualClick && statusText) {
           statusText.textContent = 'Ainda pendente. Assim que pagar, libera na hora!';
         }
       } catch (err) {
-        if (manualClick) statusText.textContent = `Aviso: ${err.message}`;
+        if (manualClick && statusText) statusText.textContent = `Aviso: ${err.message}`;
       } finally {
-        if (manualClick) checkBtn.disabled = false;
+        if (manualClick && checkBtn) checkBtn.disabled = false;
       }
     }
 
