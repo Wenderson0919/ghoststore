@@ -1,0 +1,2424 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>GHOST STORE | Streamings &amp; Contas Steam</title>
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/webp" href="https://ghostsstore.shop/cdn/s/ZVgfPOdnvEIuvTG29GNUVI/attachments/17705997269306957imagem.webp" />
+  <link rel="apple-touch-icon" href="https://ghostsstore.shop/cdn/s/ZVgfPOdnvEIuvTG29GNUVI/attachments/17705997269306957imagem.webp" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
+          colors: {
+            ghost: {
+              header: '#000000',
+              bg: '#18181b',
+              card: '#0d0c11',
+              border: '#1f1d29',
+              purple: '#9333ea',
+              purpleLight: '#a855f7',
+              pink: '#ec1c6b'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: #000000;
+      color: #ffffff;
+      font-family: 'Inter', sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-color: #161619;
+      background-image: radial-gradient(circle at 50% 42%, #201a21 0%, #17171a 55%, #0c0c0e 100%);
+      background-attachment: fixed;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0a0a0c; }
+    ::-webkit-scrollbar-thumb { background: #2b2438; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #9333ea; }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Marca d'água nítida e centralizada igual ao modelo */
+    .ghost-watermark-wrap {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .ghost-watermark-art {
+      width: min(640px, 84vw);
+      height: min(640px, 84vw);
+      opacity: 0.24;
+      filter: none;
+      transform: translateY(10px);
+      user-select: none;
+    }
+
+    .welcome-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(6, 6, 10, 0.76);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.35s ease;
+    }
+    .welcome-overlay.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+    .product-card {
+      background-color: #0d0c11;
+      border: 1px solid #1f1d29;
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .product-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(147, 51, 234, 0.65);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.62), 0 0 18px rgba(147, 51, 234, 0.24);
+    }
+
+    .btn-ghost-purple {
+      background: linear-gradient(135deg, #9333ea 0%, #a855f7 100%);
+      transition: filter 0.18s ease, transform 0.14s ease, box-shadow 0.2s ease;
+      box-shadow: 0 3px 12px rgba(147, 51, 234, 0.35);
+    }
+    .btn-ghost-purple:hover {
+      filter: brightness(1.08);
+      box-shadow: 0 5px 18px rgba(168, 85, 247, 0.5);
+    }
+    .btn-ghost-purple:active { transform: scale(0.97); }
+
+    .social-ig-btn:hover {
+      background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+      border-color: transparent;
+    }
+
+    @keyframes eqDance {
+      0%, 100% { height: 4px; }
+      50% { height: 13px; }
+    }
+    .eq-1 { animation: eqDance 0.45s ease-in-out infinite; }
+    .eq-2 { animation: eqDance 0.34s ease-in-out infinite 0.1s; }
+    .eq-3 { animation: eqDance 0.52s ease-in-out infinite 0.18s; }
+
+    .modal-backdrop {
+      background: rgba(0, 0, 0, 0.80);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+  </style>
+</head>
+<body class="text-white antialiased selection:bg-purple-600 selection:text-white flex flex-col min-h-screen">
+
+  <!-- BACKGROUND WATERMARK (SILHUETA NÍTIDA CENTRALIZADA IGUAL AO MODELO) -->
+  <div class="ghost-watermark-wrap" aria-hidden="true">
+    <svg id="ghostWatermarkSvg" class="ghost-watermark-art" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path
+        fill-rule="evenodd"
+        clip-rule="evenodd"
+        d="M148 76C136 62 121 56 112 60C106 63 112 76 122 86C106 105 97 132 95 166C92 214 82 254 67 276C61 285 68 296 78 294C93 291 107 281 118 270C125 289 140 306 164 316C174 320 183 310 179 300C173 285 173 271 178 259C193 277 216 289 246 293C257 294 264 282 257 273C243 255 239 234 246 213C265 224 291 227 320 220C331 217 334 202 324 196C304 184 294 163 292 135C289 92 256 62 208 62C185 62 164 67 148 76ZM132 134C131 124 141 118 150 123L186 143C193 147 193 157 185 160C165 168 144 162 135 147C133 143 132 138 132 134ZM268 134C269 124 259 118 250 123L214 143C207 147 207 157 215 160C235 168 256 162 265 147C267 143 268 138 268 134Z"
+        fill="#be185d"
+      />
+    </svg>
+    <canvas id="ghostWatermarkCanvas" class="ghost-watermark-art hidden"></canvas>
+  </div>
+
+  <!-- FALLING SNOWFLAKES OVERLAY -->
+  <canvas id="snowCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-20" aria-hidden="true"></canvas>
+
+  <!-- 1. WELCOME OVERLAY -->
+  <div id="welcomeOverlay" class="welcome-overlay flex items-center justify-center px-5">
+    <div class="max-w-lg w-full text-center flex flex-col items-center">
+      <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border border-purple-500/40 shadow-[0_0_30px_rgba(147,51,234,0.45)] mb-4">
+        <img
+          src="https://ghostsstore.shop/cdn/s/ZVgfPOdnvEIuvTG29GNUVI/attachments/17705997269306957imagem.webp"
+          alt="GHOST STORE"
+          class="w-full h-full object-cover"
+        />
+      </div>
+      <h1 class="text-2xl sm:text-[40px] font-extrabold tracking-tight text-white leading-tight drop-shadow-[0_4px_24px_rgba(0,0,0,0.65)]">
+        Bem-vindo à GHOST STORE!
+      </h1>
+      <p class="mt-2.5 text-xs sm:text-[15px] text-zinc-300 font-normal max-w-md leading-relaxed">
+        Os melhores produtos e fornecedores da América Latina você encontra aqui.
+      </p>
+      <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+        <button id="btnEnterStore" type="button" class="btn-ghost-purple px-6 py-2.5 sm:px-7 sm:py-3 rounded-full text-white text-xs sm:text-sm font-bold tracking-wide cursor-pointer">
+          Ver produtos
+        </button>
+        <button id="btnWelcomeContact" type="button" class="px-6 py-2.5 sm:px-7 sm:py-3 rounded-full bg-black/60 hover:bg-white/10 border border-white text-white text-xs sm:text-sm font-semibold tracking-wide transition-all cursor-pointer">
+          Entrar em Contato
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. COMPACT RESPONSIVE HEADER -->
+  <header class="sticky top-0 z-40 bg-[#000000]/95 backdrop-blur-md border-b border-white/[0.08]">
+    <div class="max-w-[1320px] mx-auto px-2.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-4">
+      <a href="#vitrine" class="flex items-center gap-2.5 shrink-0 group">
+        <div class="w-8 h-8 sm:w-[36px] sm:h-[36px] rounded-[9px] overflow-hidden bg-[#0d0c11] border border-white/15 flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+          <img
+            src="https://ghostsstore.shop/cdn/s/ZVgfPOdnvEIuvTG29GNUVI/attachments/17705997269306957imagem.webp"
+            alt="GHOST STORE"
+            class="w-full h-full object-cover"
+          />
+        </div>
+        <span class="text-white font-extrabold text-[15px] tracking-wide uppercase hidden md:inline">GHOST STORE</span>
+      </a>
+
+      <!-- Search -->
+      <div class="flex-1 min-w-0 max-w-[440px]">
+        <div class="relative">
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-zinc-500 absolute left-3 sm:left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Pesquisar..."
+            autocomplete="off"
+            class="w-full h-8 sm:h-9 pl-8 sm:pl-9 pr-7 rounded-full bg-[#0a0a0a] border border-[#222222] text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500/80 transition-all"
+          />
+          <button id="clearSearchBtn" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white p-1 cursor-pointer" title="Limpar">
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M18 6 6 18M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Actions -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="btnOpenSupport" type="button" title="Redes &amp; Suporte" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full text-zinc-300 hover:text-white hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer">
+          <svg class="w-4 h-4 sm:w-[18px] sm:h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>
+          </svg>
+        </button>
+
+        <button id="btnOpenCart" type="button" class="relative h-8 sm:h-9 px-2.5 sm:px-3.5 rounded-full bg-white hover:bg-zinc-200 text-black font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm">
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>
+          </svg>
+          <span class="hidden sm:inline">Carrinho</span>
+          <span id="cartBadge" class="hidden min-w-[16px] h-[16px] px-1 rounded-full bg-[#9333ea] text-white text-[9px] font-bold flex items-center justify-center">0</span>
+        </button>
+
+        <button id="btnOpenAuth" type="button" class="h-8 sm:h-9 px-2.5 sm:px-3.5 rounded-full bg-[#121216] hover:bg-[#1e1e26] border border-[#2c2c34] text-white text-[11px] sm:text-[13px] font-semibold transition-colors cursor-pointer flex items-center gap-1.5 max-w-[108px] sm:max-w-[175px]">
+          <span id="authHeaderDot" class="hidden w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+          <svg id="authHeaderIcon" class="w-3.5 h-3.5 text-purple-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+          </svg>
+          <span id="authHeaderLabel" class="truncate">Entrar</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 3. MAIN STOREFRONT -->
+  <main id="vitrine" class="relative z-10 flex-1 w-full max-w-[1320px] mx-auto px-2.5 sm:px-6 pt-4 sm:pt-7 pb-24 space-y-7 sm:space-y-10">
+
+    <!-- Category Tabs & Admin Shortcuts -->
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-0.5 max-w-full" role="tablist">
+        <button id="tabCatAll" type="button" onclick="setCategoryFilter('all')" class="shrink-0 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full text-[11px] sm:text-xs font-bold transition-all cursor-pointer btn-ghost-purple text-white">
+          Todos (<span id="countCatAll">0</span>)
+        </button>
+        <button id="tabCatStreaming" type="button" onclick="setCategoryFilter('streaming')" class="shrink-0 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full text-[11px] sm:text-xs font-bold transition-all cursor-pointer bg-[#27272a] hover:bg-[#32323a] border border-[#3f3f46] text-zinc-200">
+          Streamings (<span id="countCatStreaming">0</span>)
+        </button>
+        <button id="tabCatGame" type="button" onclick="setCategoryFilter('game')" class="shrink-0 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full text-[11px] sm:text-xs font-bold transition-all cursor-pointer bg-[#27272a] hover:bg-[#32323a] border border-[#3f3f46] text-zinc-200">
+          Contas Steam (<span id="countCatGame">0</span>)
+        </button>
+      </div>
+
+      <!-- Visível SOMENTE para o administrador -->
+      <div id="adminQuickActionsBar" class="hidden items-center gap-1.5" style="display: none;">
+        <button type="button" onclick="openAdminPanelDirect('chats')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-purple-600/25 hover:bg-purple-600/40 border border-purple-500/45 text-purple-200 text-[11px] sm:text-xs font-bold transition-colors cursor-pointer">
+          <span>💬 Chats</span>
+        </button>
+        <button type="button" onclick="openAdminPanelDirect('products')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-[11px] sm:text-xs font-bold transition-colors cursor-pointer">
+          <span>⚙️ Admin</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Search Active Info -->
+    <div id="searchResultInfo" class="hidden flex items-center justify-between bg-[#14101d]/95 border border-purple-500/30 rounded-xl px-3.5 py-2.5">
+      <p class="text-xs sm:text-sm text-zinc-200">
+        Resultados para <span id="searchTermDisplay" class="font-bold text-purple-400"></span>:
+        <span id="searchCountDisplay" class="font-semibold text-white"></span>
+      </p>
+      <button id="resetSearchInline" type="button" class="text-[11px] sm:text-xs font-semibold text-purple-400 hover:text-purple-300 underline cursor-pointer">
+        Mostrar todos
+      </button>
+    </div>
+
+    <!-- Empty Search State -->
+    <div id="emptySearchState" class="hidden py-14 text-center bg-[#0d0c11]/95 border border-[#1f1d29] rounded-2xl px-4">
+      <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-xl">👻</div>
+      <h3 class="text-base font-bold text-white">Nenhum produto encontrado</h3>
+      <p class="text-xs text-zinc-400 mt-1 max-w-sm mx-auto">Tente pesquisar por Netflix, HBO MAX, Elden Ring, Cyberpunk ou God of War.</p>
+      <button id="btnClearEmptySearch" type="button" class="mt-4 btn-ghost-purple px-5 py-2 rounded-full text-[11px] font-bold uppercase tracking-wider cursor-pointer">
+        Limpar filtros
+      </button>
+    </div>
+
+    <!-- SECTION 1: STREAMINGS -->
+    <section id="sectionStreamings">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3 sm:mb-4">
+        <div class="inline-flex items-center px-3 py-1.5 sm:px-4 sm:py-1.5 rounded-full bg-[#27272a] border border-[#3f3f46] shadow-sm">
+          <span class="text-[10px] sm:text-xs font-semibold tracking-wider text-zinc-100 uppercase">
+            --- STREAMINGS PREMIUM ---
+          </span>
+        </div>
+        <span class="text-[11px] sm:text-xs text-zinc-400 font-medium">PIX Mercado Pago • Entrega no chat</span>
+      </div>
+
+      <div id="gridStreamings" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-4"></div>
+    </section>
+
+    <!-- SECTION 2: CONTAS STEAM -->
+    <section id="sectionGames" class="space-y-3 sm:space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="inline-flex items-center px-3 py-1.5 sm:px-4 sm:py-1.5 rounded-full bg-[#27272a] border border-[#3f3f46] shadow-sm">
+          <span class="text-[10px] sm:text-xs font-semibold tracking-wider text-zinc-100 uppercase">
+            --- CONTAS DE JOGOS STEAM ---
+          </span>
+        </div>
+        <span id="gamesShowingLabel" class="text-[11px] sm:text-xs text-zinc-400 font-medium"></span>
+      </div>
+
+      <div class="bg-[#0d0c11]/85 border border-[#1f1d29] rounded-xl p-1.5 sm:p-2">
+        <div id="azFilterBar" class="flex items-center gap-1 overflow-x-auto no-scrollbar sm:flex-wrap"></div>
+      </div>
+
+      <div id="gridGames" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-4"></div>
+
+      <div id="emptyGamesLetterState" class="hidden py-10 text-center bg-[#0d0c11]/90 border border-[#1f1d29] rounded-2xl">
+        <p class="text-xs sm:text-sm text-zinc-300 font-semibold">Nenhuma conta Steam encontrada com esta letra.</p>
+        <button type="button" onclick="setLetterFilter('ALL')" class="mt-3 px-4 py-1.5 rounded-full bg-white/10 hover:bg-[#9333ea] text-white text-xs font-bold transition-colors cursor-pointer">
+          Mostrar todas
+        </button>
+      </div>
+
+      <div id="gamesPaginationWrap" class="hidden pt-3 flex items-center justify-center gap-2.5">
+        <button id="btnLoadMoreGames" type="button" onclick="loadMoreGames()" class="btn-ghost-purple px-5 py-2.5 rounded-full text-white text-[11px] font-extrabold uppercase tracking-wider cursor-pointer">
+          Carregar +30
+        </button>
+        <button id="btnShowAllGames" type="button" onclick="showAllGames()" class="px-5 py-2.5 rounded-full bg-[#16161d] hover:bg-[#22222d] border border-[#343442] text-zinc-200 hover:text-white text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer">
+          Mostrar todos
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- 4. FOOTER -->
+  <footer class="relative z-10 bg-[#000000] border-t border-white/[0.08] pt-10 pb-8">
+    <div class="max-w-[1320px] mx-auto px-4 sm:px-6">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-7 items-start">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-[9px] overflow-hidden bg-[#0d0c11] border border-white/15 flex items-center justify-center shrink-0">
+              <img
+                src="https://ghostsstore.shop/cdn/s/ZVgfPOdnvEIuvTG29GNUVI/attachments/17705997269306957imagem.webp"
+                alt="GHOST STORE"
+                class="w-full h-full object-cover"
+              />
+            </div>
+            <span class="text-white font-extrabold text-sm tracking-wide uppercase">GHOST STORE</span>
+          </div>
+          <p class="mt-3 text-xs text-zinc-400">Fornecedores e Produtos</p>
+        </div>
+
+        <div class="md:pl-10">
+          <h4 class="text-white font-bold text-xs uppercase tracking-wider mb-2.5">Políticas</h4>
+          <button type="button" onclick="openModal('cookiesModal')" class="text-xs text-zinc-400 hover:text-white transition-colors cursor-pointer">
+            Políticas de Cookies
+          </button>
+        </div>
+
+        <div class="flex flex-col md:items-center">
+          <p class="text-xs text-zinc-400 mb-3">Confira nossas redes sociais</p>
+          <div class="flex items-center gap-2.5">
+            <!-- Discord -->
+            <button
+              type="button"
+              onclick="openSocialNetwork('discord')"
+              aria-label="Discord GHOST STORE"
+              title="Discord"
+              class="w-10 h-10 rounded-full bg-[#16161b] hover:bg-[#5865F2] border border-white/10 text-zinc-300 hover:text-white flex items-center justify-center transition-all cursor-pointer"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
+              </svg>
+            </button>
+
+            <!-- WhatsApp -->
+            <button
+              type="button"
+              onclick="openSocialNetwork('whatsapp')"
+              aria-label="WhatsApp GHOST STORE"
+              title="WhatsApp"
+              class="w-10 h-10 rounded-full bg-[#16161b] hover:bg-[#25D366] border border-white/10 text-zinc-300 hover:text-white flex items-center justify-center transition-all cursor-pointer"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.15 1.6 5.95L0 24l6.33-1.66a11.87 11.87 0 0 0 5.73 1.46h.01c6.56 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.17-3.45-8.42zM12.07 21.8h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.76.99 1-3.66-.24-.38a9.85 9.85 0 0 1-1.51-5.26c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 7 2.9a9.83 9.83 0 0 1 2.9 7c0 5.46-4.44 9.89-9.89 9.89zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.07.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35z"/>
+              </svg>
+            </button>
+
+            <!-- Instagram -->
+            <button
+              type="button"
+              onclick="openSocialNetwork('instagram')"
+              aria-label="Instagram GHOST STORE"
+              title="Instagram"
+              class="social-ig-btn w-10 h-10 rounded-full bg-[#16161b] border border-white/10 text-zinc-300 hover:text-white flex items-center justify-center transition-all cursor-pointer"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="20" height="20" x="2" y="2" rx="5" ry="5"/>
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
+                <line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <hr class="border-white/[0.08] my-6" />
+
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-zinc-400 pb-12 sm:pb-0">
+        <p>© 2026 GHOST STORE. Todos os direitos reservados.</p>
+        <p>Powered by <span class="text-white font-bold">Ereemby</span></p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 5. FLOATING SPOTIFY PLAYER WIDGET -->
+  <aside id="spotifyWidget" class="fixed bottom-3 right-3 z-40 select-none">
+    <div id="spotifyExpanded" class="w-[280px] sm:w-[300px] max-w-[calc(100vw-1.5rem)] bg-[#202025]/95 backdrop-blur-md border border-white/10 rounded-xl p-2 shadow-[0_14px_38px_rgba(0,0,0,0.78)] flex items-center gap-2.5">
+      <div class="relative w-12 h-12 rounded-md overflow-hidden shrink-0 bg-zinc-900 border border-white/10">
+        <canvas id="spotifyCoverCanvas" width="96" height="96" class="w-full h-full object-cover block"></canvas>
+        <div id="spotifyEq" class="hidden absolute inset-0 bg-black/50 flex items-end justify-center gap-1 pb-1.5">
+          <span class="w-1 bg-green-400 rounded-full eq-1"></span>
+          <span class="w-1 bg-green-400 rounded-full eq-2"></span>
+          <span class="w-1 bg-green-400 rounded-full eq-3"></span>
+        </div>
+      </div>
+
+      <div class="flex-1 min-w-0">
+        <div class="flex items-start justify-between gap-1">
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-white truncate leading-tight">Debochando da Mídia</p>
+            <p class="text-[10px] text-zinc-300/85 truncate mt-0.5">MC Maneirinho, L7NNON</p>
+          </div>
+          <button id="btnCollapseSpotify" type="button" title="Recolher" class="w-5 h-5 rounded-full hover:bg-white/15 text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer shrink-0">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+        </div>
+
+        <div class="mt-1.5 flex items-center justify-between">
+          <span class="px-1.5 py-0.5 rounded bg-black/55 text-[9px] font-semibold text-zinc-200">Prévia</span>
+          <button id="spotifyPlayBtn" type="button" aria-label="Play" class="w-6 h-6 rounded-full bg-white text-black flex items-center justify-center cursor-pointer shadow">
+            <svg id="spotifyPlayIcon" class="w-3 h-3 ml-0.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            <svg id="spotifyPauseIcon" class="hidden w-3 h-3" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <button id="spotifyCollapsed" type="button" title="Expandir player" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#202025]/95 hover:bg-[#2a2a33] border border-white/15 shadow-xl text-[11px] font-semibold text-white cursor-pointer transition-all">
+      <span class="w-2 h-2 rounded-full bg-green-400"></span>
+      <span>Música</span>
+    </button>
+  </aside>
+
+  <!-- 6. SLIDE-OVER CART DRAWER -->
+  <div id="cartBackdrop" class="hidden fixed inset-0 z-50 modal-backdrop"></div>
+  <aside id="cartDrawer" class="fixed top-0 right-0 z-50 h-full w-full max-w-[380px] bg-[#0d0c11] border-l border-purple-500/25 shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="px-4 py-3.5 border-b border-white/10 flex items-center justify-between">
+      <div>
+        <h2 class="text-sm font-bold text-white uppercase tracking-wide">Seu Carrinho</h2>
+        <p id="cartSubtitle" class="text-[11px] text-zinc-400">0 itens</p>
+      </div>
+      <button type="button" onclick="closeCart()" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div id="cartItemsList" class="flex-1 overflow-y-auto p-4 space-y-2.5"></div>
+
+    <div class="p-4 border-t border-white/10 bg-[#08080b] space-y-3.5">
+      <div>
+        <label class="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider block mb-1">Cupom de desconto</label>
+        <div class="flex gap-2">
+          <input id="couponInput" type="text" placeholder="Digite GHOST10" class="flex-1 h-9 px-3 rounded-lg bg-[#14141c] border border-[#282834] text-xs text-white uppercase placeholder-zinc-500 focus:outline-none focus:border-purple-500" />
+          <button id="btnApplyCoupon" type="button" class="px-3.5 h-9 rounded-lg bg-white/10 hover:bg-[#9333ea] text-white text-xs font-bold transition-colors cursor-pointer">Aplicar</button>
+        </div>
+        <p id="couponFeedback" class="text-[11px] mt-1 hidden"></p>
+      </div>
+
+      <div class="space-y-1 text-xs">
+        <div class="flex justify-between text-zinc-400"><span>Subtotal</span><span id="cartSubtotal">R$ 0,00</span></div>
+        <div id="cartDiscountRow" class="hidden flex justify-between text-emerald-400">
+          <span>Desconto (<span id="appliedCouponCode"></span>)</span>
+          <span id="cartDiscountAmount">- R$ 0,00</span>
+        </div>
+        <div class="flex justify-between text-sm font-extrabold text-white pt-2 border-t border-white/10">
+          <span>Total no PIX</span>
+          <span id="cartTotal" class="text-purple-400">R$ 0,00</span>
+        </div>
+      </div>
+
+      <button id="btnCheckoutPix" type="button" class="w-full h-10 rounded-full btn-ghost-purple text-white text-xs font-extrabold uppercase tracking-wider cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+        Pagar com PIX Mercado Pago
+      </button>
+    </div>
+  </aside>
+
+  <!-- 7. PRODUCT DETAILS MODAL -->
+  <div id="productModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-[#0d0c11] border border-purple-500/35 rounded-2xl max-w-xl w-full max-h-[92dvh] overflow-y-auto shadow-[0_24px_80px_rgba(0,0,0,0.88)]">
+      <div class="relative aspect-[16/9] w-full bg-[#15151d] overflow-hidden">
+        <canvas id="modalCoverCanvas" width="800" height="450" class="w-full h-full object-cover block"></canvas>
+        <img id="modalCoverImg" alt="Capa do produto" class="hidden absolute inset-0 w-full h-full object-cover" />
+        <button type="button" onclick="closeModal('productModal')" class="absolute top-2.5 right-2.5 z-20 w-8 h-8 rounded-full bg-black/70 hover:bg-black text-white flex items-center justify-center border border-white/15 cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+        <span class="absolute top-2.5 left-2.5 z-10 px-2.5 py-1 rounded-full bg-black/75 border border-purple-400/45 text-purple-200 text-[10px] font-bold backdrop-blur-md">
+          PIX MERCADO PAGO • CHAT EXCLUSIVO
+        </span>
+      </div>
+
+      <div class="p-4 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <h3 id="modalTitle" class="text-base sm:text-xl font-extrabold text-white break-words"></h3>
+            <div class="mt-1.5 flex flex-wrap items-center gap-2">
+              <span id="modalPrice" class="text-xl sm:text-2xl font-black text-white">R$ 4,60</span>
+              <span class="text-[11px] text-zinc-400 bg-white/5 px-2 py-0.5 rounded border border-white/10">À vista no PIX</span>
+              <span class="text-[11px] text-emerald-400 font-semibold">● Pronta Entrega</span>
+            </div>
+          </div>
+
+          <div class="bg-white/[0.04] border border-white/10 rounded-xl px-3 py-1.5 flex flex-col items-end">
+            <span class="text-[9px] uppercase tracking-wider text-zinc-400 font-semibold mb-1">Qtd</span>
+            <div class="flex items-center gap-2.5">
+              <button id="modalQtyMinus" type="button" class="w-6 h-6 rounded-md bg-white/10 hover:bg-[#9333ea] text-white font-bold flex items-center justify-center cursor-pointer">−</button>
+              <span id="modalQtyValue" class="text-xs font-extrabold text-white min-w-[16px] text-center">1</span>
+              <button id="modalQtyPlus" type="button" class="w-6 h-6 rounded-md bg-white/10 hover:bg-[#9333ea] text-white font-bold flex items-center justify-center cursor-pointer">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white/[0.03] border border-[#1f1d29] rounded-xl p-3.5 space-y-2.5">
+          <h4 class="text-[11px] font-bold text-purple-300 uppercase tracking-wider">Detalhes da Conta</h4>
+          <p id="modalDescription" class="text-xs text-zinc-300 leading-relaxed"></p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-2 border-t border-white/[0.06] text-[10px] sm:text-[11px] text-zinc-200">
+            <div class="bg-black/40 rounded-lg p-1.5">💬 Chat Exclusivo</div>
+            <div class="bg-black/40 rounded-lg p-1.5">🛡️ Garantia Total</div>
+            <div class="bg-black/40 rounded-lg p-1.5">⚡ Entrega Rápida</div>
+            <div class="bg-black/40 rounded-lg p-1.5">🔒 Mercado Pago</div>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <button id="modalBuyNowBtn" type="button" class="flex-1 h-10 sm:h-11 rounded-full btn-ghost-purple text-white text-xs font-extrabold uppercase tracking-wider cursor-pointer">
+            Comprar Agora
+          </button>
+          <button id="modalAddCartBtn" type="button" class="sm:w-48 h-10 sm:h-11 rounded-full bg-white hover:bg-zinc-200 text-black text-xs font-extrabold uppercase tracking-wider flex items-center justify-center transition-colors cursor-pointer">
+            Adicionar ao Carrinho
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. CHECKOUT PIX MERCADO PAGO REAL (SOMENTE USUÁRIO LOGADO) -->
+  <div id="checkoutModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-[#0d0c11] border border-purple-500/35 rounded-2xl max-w-lg w-full max-h-[92dvh] overflow-y-auto shadow-2xl">
+      <div class="px-4 sm:px-6 py-3.5 border-b border-white/10 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-base">💠</span>
+          <div>
+            <h3 class="text-xs sm:text-sm font-extrabold text-white uppercase tracking-wide">Pagamento PIX • Mercado Pago</h3>
+            <p class="text-[10px] text-zinc-400">Liberação automática do chat após aprovação do PIX</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeModal('checkoutModal')" class="text-zinc-400 hover:text-white p-1 cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-4 sm:p-6 space-y-3.5">
+        <div id="checkoutErrorBox" class="hidden rounded-xl px-3 py-2 text-xs bg-rose-500/15 border border-rose-500/40 text-rose-300"></div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-[11px] font-semibold text-zinc-300 block mb-1">E-mail da sua conta</label>
+            <input id="checkoutEmail" type="email" readonly class="w-full h-9 px-3 rounded-lg bg-[#16161f]/70 border border-purple-500/30 text-xs sm:text-sm text-zinc-300 focus:outline-none cursor-not-allowed" />
+          </div>
+          <div>
+            <label class="text-[11px] font-semibold text-zinc-300 block mb-1">Telefone / WhatsApp *</label>
+            <input id="checkoutPhone" type="tel" required maxlength="16" placeholder="(98) 981776881" class="w-full h-9 px-3 rounded-lg bg-[#16161f] border border-[#2a2a36] text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500 disabled:opacity-60" />
+          </div>
+        </div>
+
+        <div class="bg-white/[0.03] border border-white/10 rounded-xl p-3 space-y-1.5">
+          <div id="checkoutSummaryList" class="space-y-1 max-h-24 overflow-y-auto text-xs text-zinc-300"></div>
+          <div class="pt-2 border-t border-white/10 flex items-center justify-between">
+            <span class="text-xs text-zinc-400">Total no PIX</span>
+            <span id="checkoutTotalAmount" class="text-base font-black text-purple-400">R$ 0,00</span>
+          </div>
+        </div>
+
+        <div id="mpStepGenerate" class="space-y-2.5">
+          <button
+            id="btnGenerateMpPix"
+            type="button"
+            class="w-full h-11 rounded-full btn-ghost-purple text-white text-xs font-extrabold uppercase tracking-wider cursor-pointer"
+          >
+            Gerar QR Code PIX (Mercado Pago)
+          </button>
+          <p class="text-[11px] text-zinc-400 text-center">
+            Assim que o PIX for pago, o chat de entrega abre automaticamente.
+          </p>
+        </div>
+
+        <div id="mpStepPay" class="hidden space-y-3.5">
+          <div class="flex flex-col items-center bg-white rounded-xl p-3.5 text-black">
+            <img id="mpQrCodeImg" alt="QR Code PIX Mercado Pago" class="w-44 h-44 object-contain" />
+            <p class="text-[11px] font-bold text-zinc-800 mt-1.5">Escaneie o QR Code no app do seu banco</p>
+            <p class="text-[10px] text-zinc-500">
+              ID Pagamento: <span id="mpPaymentIdDisplay" class="font-mono font-bold text-zinc-700"></span> •
+              Expira em <span id="pixCountdown" class="font-bold text-purple-700">29:59</span>
+            </p>
+          </div>
+
+          <div class="space-y-1">
+            <label class="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider block">Código PIX Copia e Cola:</label>
+            <div class="flex gap-2">
+              <input id="pixCopyInput" type="text" readonly class="flex-1 h-9 px-3 rounded-lg bg-[#16161f] border border-white/10 text-[11px] font-mono text-zinc-300 focus:outline-none" />
+              <button id="btnCopyPixCode" type="button" class="px-3.5 h-9 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-bold shrink-0 cursor-pointer">Copiar</button>
+            </div>
+          </div>
+
+          <div class="bg-purple-950/35 border border-purple-500/35 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping shrink-0"></span>
+              <span id="mpPollingStatusText" class="text-xs text-purple-200 font-medium truncate">
+                Aguardando pagamento no Mercado Pago...
+              </span>
+            </div>
+            <button
+              id="btnCheckMpNow"
+              type="button"
+              class="px-3 py-1 rounded-full bg-white/10 hover:bg-purple-600 text-white text-[10px] font-bold uppercase shrink-0 cursor-pointer"
+            >
+              Verificar agora
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9. CHAT EXCLUSIVO POR COMPRA (ADMIN <-> CLIENTE) -->
+  <div id="orderChatModal" class="hidden fixed inset-0 z-[55] modal-backdrop flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-[#0d0c11] border border-purple-500/40 rounded-2xl max-w-2xl w-full h-[90dvh] max-h-[760px] flex flex-col overflow-hidden shadow-[0_24px_90px_rgba(0,0,0,0.92)]">
+      <div class="px-4 py-3 bg-[#09080d] border-b border-white/10 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+            <h3 id="chatOrderTitle" class="text-xs sm:text-sm font-extrabold text-white truncate">Chat do Pedido</h3>
+            <span id="chatOrderStatusBadge" class="px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold uppercase bg-amber-500/20 border border-amber-500/40 text-amber-300">
+              Aguardando
+            </span>
+          </div>
+          <p id="chatCustomerMeta" class="text-[10px] sm:text-[11px] text-zinc-400 mt-0.5 truncate"></p>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <a id="chatWhatsappLink" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-2.5 py-1 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-[10px] font-bold" style="display: none;">
+            WhatsApp
+          </a>
+          <button id="btnMarkOrderDelivered" type="button" onclick="markActiveOrderDelivered()" class="hidden px-2.5 py-1 rounded-full bg-purple-600/25 hover:bg-purple-600 border border-purple-500/45 text-purple-200 hover:text-white text-[10px] font-bold cursor-pointer" style="display: none;">
+            ✓ Entregue
+          </button>
+          <button type="button" onclick="closeOrderChat()" class="w-7 h-7 rounded-full bg-white/5 hover:bg-white/15 text-zinc-300 hover:text-white flex items-center justify-center cursor-pointer text-xs">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <div class="px-4 py-2 bg-purple-950/20 border-b border-white/[0.07] flex items-center justify-between gap-2 text-[11px] sm:text-xs shrink-0">
+        <div id="chatItemsSummary" class="text-zinc-200 truncate flex-1"></div>
+        <span id="chatOrderTotal" class="font-extrabold text-purple-300 shrink-0"></span>
+      </div>
+
+      <div id="chatMessagesContainer" class="flex-1 overflow-y-auto p-3.5 sm:p-5 space-y-2.5 bg-[#0f0e14]"></div>
+
+      <form id="chatSendForm" class="p-3 bg-[#09080d] border-t border-white/10 flex items-end gap-2 shrink-0">
+        <textarea id="chatMessageInput" rows="2" placeholder="Digite sua mensagem..." class="flex-1 px-3 py-2 rounded-xl bg-[#161620] border border-[#2c2a3a] text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500 resize-none"></textarea>
+        <button id="btnChatSend" type="submit" class="h-10 px-4 rounded-xl btn-ghost-purple text-white text-xs font-extrabold uppercase tracking-wider shrink-0 cursor-pointer">
+          Enviar
+        </button>
+      </form>
+    </div>
+  </div>
+
+  
+  <div id="authModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-3 sm:p-4">
+    <div id="authModalDialog" class="bg-[#0d0c11] border border-purple-500/35 rounded-2xl max-w-lg w-full max-h-[92dvh] overflow-y-auto p-4 sm:p-6 shadow-[0_24px_80px_rgba(0,0,0,0.9)] transition-all">
+
+      <!-- VISÃO 1: VISITANTE -->
+      <div id="authGuestView" class="space-y-4">
+        <div class="flex items-center justify-between border-b border-white/10 pb-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg overflow-hidden border border-purple-500/40 shrink-0">
+              <img src="https://ghostsstore.shop/cdn/s/ZVgfPOdnvEIuvTG29GNUVI/attachments/17705997269306957imagem.webp" alt="GHOST STORE" class="w-full h-full object-cover" />
+            </div>
+            <div>
+              <h3 class="text-sm font-extrabold text-white uppercase tracking-wide">Conta GHOST STORE</h3>
+              <p class="text-[11px] text-zinc-400">Crie sua conta ou entre para comprar</p>
+            </div>
+          </div>
+          <button type="button" onclick="closeAuthModal()" class="text-zinc-400 hover:text-white p-1.5 rounded-lg hover:bg-white/10 cursor-pointer">✕</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#14141c] border border-white/10">
+          <button id="tabLoginMode" type="button" onclick="switchAuthMode('login')" class="h-9 rounded-lg btn-ghost-purple text-white text-xs font-extrabold uppercase tracking-wider cursor-pointer">
+            Entrar
+          </button>
+          <button id="tabRegisterMode" type="button" onclick="switchAuthMode('register')" class="h-9 rounded-lg text-zinc-400 hover:text-white text-xs font-extrabold uppercase tracking-wider cursor-pointer transition-colors">
+            Criar Conta
+          </button>
+        </div>
+
+        <div id="authFeedbackBox" class="hidden rounded-xl px-3.5 py-2.5 text-xs leading-relaxed"></div>
+
+        <!-- FORM LOGIN -->
+        <form id="formLogin" class="space-y-3.5">
+          <div>
+            <label class="text-xs font-semibold text-zinc-300 block mb-1">E-mail</label>
+            <input id="loginEmail" type="email" required placeholder="seuemail@gmail.com" class="w-full h-10 px-3.5 rounded-xl bg-[#16161f] border border-[#2a2a36] text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-zinc-300 block mb-1">Senha</label>
+            <input id="loginPassword" type="password" required placeholder="••••••••" class="w-full h-10 px-3.5 rounded-xl bg-[#16161f] border border-[#2a2a36] text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500" />
+          </div>
+          <button id="btnSubmitLogin" type="submit" class="w-full h-10 sm:h-11 rounded-full btn-ghost-purple text-white text-xs font-extrabold uppercase tracking-wider cursor-pointer">
+            Entrar na Conta
+          </button>
+          <p class="text-center text-xs text-zinc-400">
+            Não tem conta ainda?
+            <button type="button" onclick="switchAuthMode('register')" class="text-purple-400 hover:text-purple-300 font-bold underline cursor-pointer">
+              Criar conta grátis
+            </button>
+          </p>
+        </form>
+
+        <!-- FORM CADASTRO -->
+        <form id="formRegister" class="hidden space-y-3">
+          <div>
+            <label class="text-xs font-semibold text-zinc-300 block mb-1">Nome ou Apelido</label>
+            <input id="regName" type="text" required minlength="2" placeholder="Ex: Ghost Player" class="w-full h-10 px-3.5 rounded-xl bg-[#16161f] border border-[#2a2a36] text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-zinc-300 block mb-1">E-mail</label>
+            <input id="regEmail" type="email" required placeholder="seuemail@gmail.com" class="w-full h-10 px-3.5 rounded-xl bg-[#16161f] border border-[#2a2a36] text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-xs font-semibold text-zinc-300 block mb-1">Senha (mín. 6)</label>
+              <input id="regPassword" type="password" required minlength="6" placeholder="••••••" class="w-full h-10 px-3.5 rounded-xl bg-[#16161f] border border-[#2a2a36] text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-zinc-300 block mb-1">Confirmar Senha</label>
+              <input id="regPasswordConfirm" type="password" required minlength="6" placeholder="••••••" class="w-full h-10 px-3.5 rounded-xl bg-[#16161f] border border-[#2a2a36] text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500" />
+            </div>
+          </div>
+          <button id="btnSubmitRegister" type="submit" class="w-full h-10 sm:h-11 rounded-full btn-ghost-purple text-white text-xs font-extrabold uppercase tracking-wider cursor-pointer">
+            Criar Minha Conta
+          </button>
+          <p class="text-center text-xs text-zinc-400">
+            Já possui uma conta?
+            <button type="button" onclick="switchAuthMode('login')" class="text-purple-400 hover:text-purple-300 font-bold underline cursor-pointer">
+              Entrar agora
+            </button>
+          </p>
+        </form>
+      </div>
+
+      <!-- VISÃO 2: USUÁRIO LOGADO -->
+      <div id="authUserView" class="hidden space-y-4">
+        <div class="flex items-center justify-between border-b border-white/10 pb-3.5 gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="userAvatarInitial" class="w-10 h-10 rounded-full btn-ghost-purple flex items-center justify-center text-sm font-black text-white shrink-0">G</div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <h3 id="userDisplayName" class="text-sm font-extrabold text-white truncate">Usuário</h3>
+                <span id="userRoleBadge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[9px] font-bold uppercase">Cliente</span>
+              </div>
+              <p id="userDisplayEmail" class="text-[11px] text-zinc-400 truncate"></p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btnLogout" type="button" class="px-3 py-1 rounded-full bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 text-xs font-bold cursor-pointer">Sair</button>
+            <button type="button" onclick="closeAuthModal()" class="text-zinc-400 hover:text-white p-1.5 rounded-lg hover:bg-white/10 cursor-pointer">✕</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <button id="tabUserOrders" type="button" onclick="switchUserPanel('orders')" class="px-3.5 py-1.5 rounded-full btn-ghost-purple text-xs font-bold text-white cursor-pointer">
+              Meus Pedidos
+            </button>
+            
+            <button id="tabUserAdmin" type="button" onclick="switchUserPanel('admin')" class="hidden px-3.5 py-1.5 rounded-full bg-white/10 text-zinc-300 text-xs font-bold cursor-pointer" style="display: none;">
+              Painel Admin
+            </button>
+          </div>
+
+          <span id="adminDbStatus" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-[10px] text-zinc-300" style="display: none;">
+            <span id="adminDbDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="adminDbText">Conectando...</span>
+          </span>
+        </div>
+
+        <!-- PAINEL: MEUS PEDIDOS -->
+        <div id="panelUserOrders" class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <p class="text-xs text-zinc-400">Cada compra tem seu chat de entrega:</p>
+            <button id="btnRefreshUserOrders" type="button" class="text-xs text-purple-400 hover:text-purple-300 font-semibold cursor-pointer">Atualizar</button>
+          </div>
+          <div id="userOrdersList" class="space-y-2 max-h-72 overflow-y-auto text-xs text-zinc-300"></div>
+        </div>
+
+        <div id="panelUserAdmin" class="hidden space-y-4" style="display: none;">
+          <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#14141c] border border-white/10">
+            <button id="btnAdminSubChats" type="button" onclick="switchAdminSubTab('chats')" class="h-8 rounded-lg btn-ghost-purple text-white text-[11px] font-extrabold uppercase cursor-pointer">
+              💬 Chats (<span id="adminOrdersCount">0</span>)
+            </button>
+            <button id="btnAdminSubProducts" type="button" onclick="switchAdminSubTab('products')" class="h-8 rounded-lg text-zinc-400 hover:text-white text-[11px] font-extrabold uppercase cursor-pointer">
+              📦 Produtos
+            </button>
+          </div>
+
+          <!-- SUB-ABA 1: CHATS DE ENTREGA -->
+          <div id="adminSubChats" class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <p class="text-xs text-zinc-400">Clique em <strong>Abrir Chat</strong> para entregar:</p>
+              <button type="button" onclick="loadAllAdminOrders()" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-purple-600 text-white text-[11px] font-bold cursor-pointer">Atualizar</button>
+            </div>
+            <div id="adminOrdersList" class="space-y-2 max-h-[380px] overflow-y-auto pr-1"></div>
+          </div>
+
+          <!-- SUB-ABA 2: PRODUTOS -->
+          <div id="adminSubProducts" class="hidden space-y-4">
+            <div class="bg-purple-950/25 border border-purple-500/30 rounded-xl p-3.5 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h4 id="adminFormHeading" class="text-xs font-extrabold text-purple-300 uppercase">Cadastrar Novo Produto</h4>
+                <button id="btnAdminCancelEdit" type="button" onclick="resetAdminForm()" class="hidden px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-zinc-200 text-[10px] font-bold cursor-pointer">
+                  Cancelar Edição
+                </button>
+              </div>
+
+              <input id="adminEditId" type="hidden" value="" />
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label class="text-[10px] text-zinc-400 block mb-1">Nome do produto</label>
+                  <input id="adminNewTitle" type="text" placeholder="Ex: Netflix 4K (30 Dias)" class="w-full h-9 px-3 rounded-lg bg-[#14141c] border border-white/10 text-xs text-white focus:outline-none focus:border-purple-500" />
+                </div>
+                <div>
+                  <label class="text-[10px] text-zinc-400 block mb-1">Categoria</label>
+                  <select id="adminNewCategory" class="w-full h-9 px-3 rounded-lg bg-[#14141c] border border-white/10 text-xs text-white focus:outline-none focus:border-purple-500">
+                    <option value="streaming">Streaming</option>
+                    <option value="game">Conta Steam</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="text-[10px] text-zinc-400 block mb-1">Preço (R$)</label>
+                  <input id="adminNewPrice" type="number" step="0.01" value="4.60" class="w-full h-9 px-3 rounded-lg bg-[#14141c] border border-white/10 text-xs text-white focus:outline-none focus:border-purple-500" />
+                </div>
+                <div>
+                  <label class="text-[10px] text-zinc-400 block mb-1">Estoque</label>
+                  <input id="adminNewStock" type="number" value="20" class="w-full h-9 px-3 rounded-lg bg-[#14141c] border border-white/10 text-xs text-white focus:outline-none focus:border-purple-500" />
+                </div>
+              </div>
+
+              <!-- Foto / Capa -->
+              <div class="bg-black/35 border border-white/10 rounded-xl p-2.5 space-y-2">
+                <div class="flex items-center justify-between">
+                  <label class="text-[10px] font-bold text-zinc-300 uppercase">Foto / Capa</label>
+                  <button id="btnAdminRemovePhoto" type="button" onclick="clearAdminPhoto()" class="hidden text-[10px] text-rose-400 hover:text-rose-300 font-semibold cursor-pointer">Remover</button>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-2.5 items-center">
+                  <div class="w-full sm:w-32 aspect-[16/10] rounded-lg overflow-hidden bg-[#14141c] border border-white/15 flex items-center justify-center shrink-0">
+                    <img id="adminPhotoPreview" alt="Prévia" class="hidden w-full h-full object-cover" />
+                    <span id="adminPhotoPlaceholder" class="text-[10px] text-zinc-500">Sem foto</span>
+                  </div>
+                  <div class="flex-1 w-full space-y-1.5">
+                    <label class="flex items-center justify-center gap-1.5 w-full h-8 px-3 rounded-lg bg-purple-600/20 hover:bg-purple-600/35 border border-purple-500/45 text-purple-200 text-[11px] font-bold cursor-pointer">
+                      <span>📷 Enviar foto</span>
+                      <input id="adminPhotoFile" type="file" accept="image/*" class="hidden" />
+                    </label>
+                    <input id="adminPhotoUrl" type="url" placeholder="Ou cole o link (https://...)" class="w-full h-8 px-2.5 rounded-lg bg-[#14141c] border border-white/10 text-[11px] text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500" />
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label class="text-[10px] text-zinc-400 block mb-1">Descrição</label>
+                <input id="adminNewDesc" type="text" placeholder="Descrição curta" class="w-full h-9 px-3 rounded-lg bg-[#14141c] border border-white/10 text-xs text-white focus:outline-none focus:border-purple-500" />
+              </div>
+
+              <button id="btnAdminSaveProduct" type="button" class="w-full h-9 rounded-full btn-ghost-purple text-white text-xs font-extrabold uppercase tracking-wider cursor-pointer">
+                Cadastrar Produto
+              </button>
+              <p id="adminFeedback" class="text-xs font-semibold hidden"></p>
+            </div>
+
+            <div class="space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h4 class="text-xs font-extrabold text-zinc-200 uppercase">Produtos (<span id="adminProductCount">0</span>)</h4>
+                <input id="adminFilterProducts" type="text" placeholder="Filtrar..." class="h-8 px-3 rounded-full bg-[#14141c] border border-white/10 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500 w-full sm:w-48" />
+              </div>
+              <div id="adminProductsList" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 11. SUPPORT & SOCIAL NETWORKS MODAL -->
+  <div id="contactModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-[#0d0c11] border border-purple-500/35 rounded-2xl max-w-sm w-full p-5 space-y-4">
+      <div class="text-center">
+        <h3 class="text-base font-extrabold text-white">Redes Sociais &amp; Suporte</h3>
+        <p class="text-xs text-zinc-400 mt-1">Acompanhe novidades e fale com a equipe GHOST STORE</p>
+      </div>
+
+      <div class="space-y-2">
+        <a id="modalLinkDiscord" href="#" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white/[0.04] hover:bg-[#5865F2]/25 border border-white/10 hover:border-[#5865F2]/50 transition-colors">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-full bg-[#5865F2] text-white flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+            </span>
+            <div class="text-left">
+              <p class="text-xs font-bold text-white">Discord Oficial</p>
+              <p id="modalTextDiscord" class="text-[11px] text-zinc-400">discord.gg/ghoststore</p>
+            </div>
+          </div>
+          <span class="text-xs text-zinc-400">↗</span>
+        </a>
+
+        <a id="modalLinkWhatsapp" href="#" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white/[0.04] hover:bg-[#25D366]/20 border border-white/10 hover:border-[#25D366]/50 transition-colors">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-full bg-[#25D366] text-white flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.15 1.6 5.95L0 24l6.33-1.66a11.87 11.87 0 0 0 5.73 1.46h.01c6.56 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.17-3.45-8.42zM12.07 21.8h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.76.99 1-3.66-.24-.38a9.85 9.85 0 0 1-1.51-5.26c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 7 2.9a9.83 9.83 0 0 1 2.9 7c0 5.46-4.44 9.89-9.89 9.89zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.07.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35z"/></svg>
+            </span>
+            <div class="text-left">
+              <p class="text-xs font-bold text-white">WhatsApp</p>
+              <p id="modalTextWhatsapp" class="text-[11px] text-zinc-400">Atendimento direto</p>
+            </div>
+          </div>
+          <span class="text-xs text-zinc-400">↗</span>
+        </a>
+
+        <a id="modalLinkInstagram" href="#" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white/[0.04] hover:bg-pink-500/20 border border-white/10 hover:border-pink-500/50 transition-colors">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-full bg-gradient-to-tr from-[#f09433] via-[#dc2743] to-[#bc1888] text-white flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+            </span>
+            <div class="text-left">
+              <p class="text-xs font-bold text-white">Instagram</p>
+              <p id="modalTextInstagram" class="text-[11px] text-zinc-400">@ghoststore</p>
+            </div>
+          </div>
+          <span class="text-xs text-zinc-400">↗</span>
+        </a>
+      </div>
+
+      <button type="button" onclick="closeModal('contactModal')" class="w-full h-9 rounded-full btn-ghost-purple text-xs font-bold uppercase cursor-pointer">Fechar</button>
+    </div>
+  </div>
+
+  <!-- COOKIES MODAL -->
+  <div id="cookiesModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-[#0d0c11] border border-purple-500/35 rounded-2xl max-w-sm w-full p-5 space-y-3.5">
+      <h3 class="text-sm font-extrabold text-white">Políticas de Cookies</h3>
+      <p class="text-xs text-zinc-300 leading-relaxed">Usamos armazenamento local apenas para manter sua sessão autenticada e seu carrinho ativo.</p>
+      <button type="button" onclick="closeModal('cookiesModal')" class="w-full h-9 rounded-full btn-ghost-purple text-xs font-bold uppercase cursor-pointer">Entendi</button>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       JAVASCRIPT COMPLETO
+       ============================================================ -->
+  <script>
+    const SUPABASE_URL = 'https://zxvkmefenbapyuoxlwmp.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_ePauhWHCqwKa_r3W8SWHhQ_HxKVpsvn';
+    const ADMIN_EMAIL = 'reiswenderson135@gmail.com';
+    const BRAND_IMAGE_URL = 'https://ghostsstore.shop/cdn/s/ZVgfPOdnvEIuvTG29GNUVI/attachments/17705997269306957imagem.webp';
+
+    // CONFIGURE AQUI OS LINKS DAS SUAS REDES SOCIAIS
+    const SOCIAL_LINKS = {
+      discord: 'https://discord.gg/ghoststore',
+      whatsapp: 'https://wa.me/5598981776881',
+      instagram: 'https://instagram.com/ghoststore'
+    };
+
+    try { localStorage.removeItem('ghost_guest_orders'); } catch (_e) {}
+
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: false,
+        lock: async (_name, _timeout, fn) => await fn()
+      }
+    });
+
+    function openSocialNetwork(network) {
+      const url = SOCIAL_LINKS[network];
+      if (url && url.startsWith('http')) {
+        window.open(url, '_blank', 'noopener,noreferrer');
+      } else {
+        openModal('contactModal');
+      }
+    }
+
+    function initSocialLinksModal() {
+      const d = document.getElementById('modalLinkDiscord');
+      const w = document.getElementById('modalLinkWhatsapp');
+      const i = document.getElementById('modalLinkInstagram');
+      if (d) d.href = SOCIAL_LINKS.discord || '#';
+      if (w) w.href = SOCIAL_LINKS.whatsapp || '#';
+      if (i) i.href = SOCIAL_LINKS.instagram || '#';
+    }
+
+    // Extrai a silhueta nítida da imagem da marca (removendo qualquer fundo branco)
+    function initCrispWatermarkFromBrand() {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        try {
+          const size = 760;
+          const canvas = document.getElementById('ghostWatermarkCanvas');
+          const svg = document.getElementById('ghostWatermarkSvg');
+          if (!canvas || !svg) return;
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, size, size);
+
+          const imgData = ctx.getImageData(0, 0, size, size);
+          const d = imgData.data;
+          for (let i = 0; i < d.length; i += 4) {
+            const r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
+            // Torna transparente o fundo branco/claro do ícone, mantendo só o fantasma
+            if (a < 20 || (r > 210 && g > 210 && b > 210)) {
+              d[i + 3] = 0;
+            } else {
+              d[i] = 190;
+              d[i + 1] = 24;
+              d[i + 2] = 93;
+              d[i + 3] = 255;
+            }
+          }
+          ctx.putImageData(imgData, 0, 0);
+          svg.classList.add('hidden');
+          canvas.classList.remove('hidden');
+        } catch (_e) {
+          // Mantém o SVG nítido caso o servidor bloqueie leitura de pixels
+        }
+      };
+      img.src = BRAND_IMAGE_URL;
+    }
+
+    function withTimeout(promise, ms = 12000) {
+      return Promise.race([
+        promise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Tempo limite excedido')), ms))
+      ]);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    const FALLBACK_PRODUCTS = [
+      { id: 'stream-netflix', title: 'Netflix Ultra HD 4K (30 Dias)', category: 'streaming', price: 4.60, stock_count: 42, cover_url: null, description: 'Acesso completo em Ultra HD 4K + HDR, perfil exclusivo com PIN e suporte 24h.' },
+      { id: 'stream-hbomax', title: 'Max (HBO MAX) Platinum 4K', category: 'streaming', price: 4.60, stock_count: 38, cover_url: null, description: 'Catálogo completo HBO, Warner, DC e Champions League em 4K Dolby Atmos.' },
+      { id: 'stream-disney', title: 'Disney+ & Star+ Combo Premium', category: 'streaming', price: 4.60, stock_count: 35, cover_url: null, description: 'Filmes Marvel, Star Wars, Pixar e esportes ESPN ao vivo em alta definição.' },
+      { id: 'stream-prime', title: 'Amazon Prime Video + Canais', category: 'streaming', price: 4.60, stock_count: 50, cover_url: null, description: 'Acesso imediato ao Prime Video com séries originais, filmes e entrega rápida.' },
+      { id: 'stream-spotify', title: 'Spotify Premium Individual', category: 'streaming', price: 4.60, stock_count: 29, cover_url: null, description: 'Músicas e podcasts sem anúncios, modo offline e qualidade máxima de áudio.' },
+      { id: 'stream-crunchyroll', title: 'Crunchyroll Mega Fan Sem Anúncios', category: 'streaming', price: 4.60, stock_count: 31, cover_url: null, description: 'Animes simultâneos do Japão em Full HD 1080p, sem anúncios.' },
+      { id: 'steam-elden-ring', title: 'Elden Ring + Shadow of the Erdtree', category: 'game', price: 9.99, stock_count: 25, cover_url: null, description: 'Conta Steam com Elden Ring completo, entregue no chat exclusivo após o PIX.' },
+      { id: 'steam-cyberpunk', title: 'Cyberpunk 2077 + Phantom Liberty', category: 'game', price: 9.99, stock_count: 22, cover_url: null, description: 'Conta Steam verificada com Cyberpunk 2077 atualizado nos servidores oficiais.' },
+      { id: 'steam-gow-ragnarok', title: 'God of War Ragnarök Deluxe', category: 'game', price: 9.99, stock_count: 19, cover_url: null, description: 'Conta Steam pronta para jogar God of War Ragnarök no PC com garantia total.' },
+      { id: 'steam-rdr2', title: 'Red Dead Redemption 2 Ultimate', category: 'game', price: 9.99, stock_count: 30, cover_url: null, description: 'Conta Steam com RDR2 edição completa e instalação oficial.' },
+      { id: 'steam-re4', title: 'Resident Evil 4 Remake Deluxe', category: 'game', price: 9.99, stock_count: 18, cover_url: null, description: 'Conta Steam com Resident Evil 4 Remake + DLC Separate Ways.' },
+      { id: 'steam-gta5', title: 'Grand Theft Auto V Premium', category: 'game', price: 9.99, stock_count: 40, cover_url: null, description: 'Conta Steam verificada com GTA V completo e suporte 24h.' }
+    ];
+
+    const state = {
+      products: [...FALLBACK_PRODUCTS],
+      categoryFilter: 'all',
+      letterFilter: 'ALL',
+      searchQuery: '',
+      gamesLimit: 30,
+      cart: JSON.parse(localStorage.getItem('ghost_cart') || '[]'),
+      coupon: null,
+      activeModalProduct: null,
+      modalQty: 1,
+      pixTimerInterval: null,
+      mpPollInterval: null,
+      mpPaymentId: null,
+      currentUser: null,
+      currentProfile: null,
+      pendingCheckoutItems: null,
+      adminPhotoData: '',
+      adminSearch: '',
+      activeChatOrder: null,
+      chatChannel: null,
+      chatPollInterval: null,
+      lastRenderedMsgCount: 0
+    };
+
+    const formatBRL = (val) => Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+    function formatDateTime(iso) {
+      if (!iso) return '';
+      try { return new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); }
+      catch (_e) { return ''; }
+    }
+
+    function formatPhoneMask(value) {
+      const d = String(value || '').replace(/\D/g, '').slice(0, 11);
+      if (d.length <= 2) return d;
+      if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+      if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+      return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+    }
+
+    function isCurrentUserAdmin() {
+      return Boolean(state.currentUser && state.currentUser.email && state.currentUser.email.trim().toLowerCase() === ADMIN_EMAIL);
+    }
+
+    function setElVisible(el, visible, displayMode = '') {
+      if (!el) return;
+      if (visible) { el.classList.remove('hidden'); el.style.display = displayMode; }
+      else { el.classList.add('hidden'); el.style.display = 'none'; }
+    }
+
+    function copyTextFromButton(btn) {
+      const text = btn.getAttribute('data-copy') || '';
+      if (!text) return;
+      navigator.clipboard.writeText(text);
+      const orig = btn.textContent;
+      btn.textContent = 'Copiado!';
+      setTimeout(() => { btn.textContent = orig; }, 1400);
+    }
+
+    function translateAuthError(msg) {
+      const m = String(msg || '').toLowerCase();
+      if (m.includes('invalid login credentials')) return 'E-mail ou senha incorretos.';
+      if (m.includes('user already registered')) return 'Este e-mail já está cadastrado. Clique em "Entrar".';
+      if (m.includes('password should be at least')) return 'A senha precisa ter no mínimo 6 caracteres.';
+      if (m.includes('email not confirmed')) return 'Confirme seu e-mail ou desative "Confirm email" no Supabase.';
+      if (m.includes('rate limit')) return 'Muitas tentativas seguidas. Aguarde um momento.';
+      if (m.includes('invalid email')) return 'Digite um e-mail válido.';
+      return msg || 'Não foi possível concluir a solicitação.';
+    }
+
+    function requireAccountForPurchase(itemsToBuy = null) {
+      if (state.currentUser && state.currentUser.email) {
+        return true;
+      }
+
+      if (Array.isArray(itemsToBuy) && itemsToBuy.length > 0) {
+        state.pendingCheckoutItems = itemsToBuy;
+      }
+
+      closeCart();
+      closeModal('productModal');
+      closeModal('checkoutModal');
+
+      openModal('authModal');
+      switchAuthMode('register');
+      showAuthFeedback(
+        'Crie sua conta grátis para comprar! Se já tiver cadastro, clique na aba "Entrar".',
+        'info'
+      );
+
+      setTimeout(() => {
+        const nameInput = document.getElementById('regName');
+        if (nameInput) nameInput.focus();
+      }, 120);
+
+      return false;
+    }
+
+    function closeAuthModal() {
+      state.pendingCheckoutItems = null;
+      closeModal('authModal');
+    }
+
+    // SNOWFALL ANIMATION
+    function initSnowfall() {
+      const canvas = document.getElementById('snowCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let width = 0, height = 0, flakes = [], animId = null;
+
+      function createFlake(startTop = false) {
+        const radius = Math.random() * 2.6 + 1.1;
+        return {
+          x: Math.random() * width,
+          y: startTop ? -10 - Math.random() * 40 : Math.random() * height,
+          r: radius,
+          speedY: (radius * 0.38) + (Math.random() * 0.45 + 0.25),
+          driftAmp: Math.random() * 0.65 + 0.2,
+          driftFreq: Math.random() * 0.018 + 0.008,
+          phase: Math.random() * Math.PI * 2,
+          opacity: Math.random() * 0.48 + 0.28,
+          tint: Math.random() > 0.78 ? 'rgba(233, 213, 255,' : 'rgba(255, 255, 255,'
+        };
+      }
+
+      function setupCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth; height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr); canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const targetCount = width < 640 ? 48 : 95;
+        if (flakes.length === 0) flakes = Array.from({ length: targetCount }, () => createFlake(false));
+        else if (flakes.length < targetCount) while (flakes.length < targetCount) flakes.push(createFlake(false));
+        else if (flakes.length > targetCount) flakes.length = targetCount;
+      }
+
+      function renderSnow() {
+        ctx.clearRect(0, 0, width, height);
+        for (let i = 0; i < flakes.length; i++) {
+          const f = flakes[i];
+          f.phase += f.driftFreq; f.y += f.speedY; f.x += Math.sin(f.phase) * f.driftAmp;
+          if (f.y > height + 8) { flakes[i] = createFlake(true); continue; }
+          if (f.x > width + 8) f.x = -8; else if (f.x < -8) f.x = width + 8;
+          ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fillStyle = `${f.tint} ${f.opacity.toFixed(2)})`; ctx.fill();
+        }
+        animId = requestAnimationFrame(renderSnow);
+      }
+
+      setupCanvas(); renderSnow();
+      window.addEventListener('resize', setupCanvas, { passive: true });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && animId) { cancelAnimationFrame(animId); animId = null; }
+        else if (!document.hidden && !animId) renderSnow();
+      });
+    }
+
+    function compressImageFile(file, maxWidth = 840, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Falha ao ler a imagem.'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Arquivo não é uma imagem válida.'));
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            let dataUrl = canvas.toDataURL('image/webp', quality);
+            if (!dataUrl.startsWith('data:image/webp')) dataUrl = canvas.toDataURL('image/jpeg', quality);
+            resolve(dataUrl);
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function setAdminPhotoPreview(src) {
+      state.adminPhotoData = src || '';
+      const img = document.getElementById('adminPhotoPreview');
+      const ph = document.getElementById('adminPhotoPlaceholder');
+      const rmBtn = document.getElementById('btnAdminRemovePhoto');
+      if (state.adminPhotoData) {
+        img.src = state.adminPhotoData; img.classList.remove('hidden'); ph.classList.add('hidden'); rmBtn.classList.remove('hidden');
+      } else {
+        img.removeAttribute('src'); img.classList.add('hidden'); ph.classList.remove('hidden'); rmBtn.classList.add('hidden');
+      }
+    }
+
+    function clearAdminPhoto() {
+      document.getElementById('adminPhotoFile').value = '';
+      document.getElementById('adminPhotoUrl').value = '';
+      setAdminPhotoPreview('');
+    }
+
+    // AUTH & PERMISSÕES
+    function showAuthFeedback(message, type = 'error') {
+      const box = document.getElementById('authFeedbackBox');
+      box.textContent = message;
+      box.classList.remove('hidden');
+      if (type === 'success') {
+        box.className = 'rounded-xl px-3.5 py-2.5 text-xs leading-relaxed bg-emerald-500/15 border border-emerald-500/40 text-emerald-300';
+      } else if (type === 'info') {
+        box.className = 'rounded-xl px-3.5 py-2.5 text-xs leading-relaxed bg-purple-500/15 border border-purple-500/45 text-purple-200 font-medium';
+      } else {
+        box.className = 'rounded-xl px-3.5 py-2.5 text-xs leading-relaxed bg-rose-500/15 border border-rose-500/40 text-rose-300';
+      }
+    }
+    function hideAuthFeedback() { document.getElementById('authFeedbackBox').classList.add('hidden'); }
+
+    function switchAuthMode(mode) {
+      hideAuthFeedback();
+      const isLogin = mode === 'login';
+      document.getElementById('formLogin').classList.toggle('hidden', !isLogin);
+      document.getElementById('formRegister').classList.toggle('hidden', isLogin);
+      document.getElementById('tabLoginMode').className = isLogin
+        ? 'h-9 rounded-lg btn-ghost-purple text-white text-xs font-extrabold uppercase tracking-wider cursor-pointer'
+        : 'h-9 rounded-lg text-zinc-400 hover:text-white text-xs font-extrabold uppercase tracking-wider cursor-pointer transition-colors';
+      document.getElementById('tabRegisterMode').className = !isLogin
+        ? 'h-9 rounded-lg btn-ghost-purple text-white text-xs font-extrabold uppercase tracking-wider cursor-pointer'
+        : 'h-9 rounded-lg text-zinc-400 hover:text-white text-xs font-extrabold uppercase tracking-wider cursor-pointer transition-colors';
+    }
+
+    function switchUserPanel(panel) {
+      const allowAdmin = isCurrentUserAdmin();
+      const isAdminTab = panel === 'admin' && allowAdmin;
+
+      setElVisible(document.getElementById('panelUserOrders'), !isAdminTab, '');
+      setElVisible(document.getElementById('panelUserAdmin'), isAdminTab, '');
+
+      const dialog = document.getElementById('authModalDialog');
+      dialog.classList.toggle('max-w-3xl', isAdminTab);
+      dialog.classList.toggle('max-w-lg', !isAdminTab);
+
+      document.getElementById('tabUserOrders').className = !isAdminTab
+        ? 'px-3.5 py-1.5 rounded-full btn-ghost-purple text-xs font-bold text-white cursor-pointer'
+        : 'px-3.5 py-1.5 rounded-full bg-white/10 text-zinc-300 text-xs font-bold cursor-pointer';
+
+      const adminTab = document.getElementById('tabUserAdmin');
+      if (allowAdmin) {
+        adminTab.className = isAdminTab
+          ? 'px-3.5 py-1.5 rounded-full btn-ghost-purple text-xs font-bold text-white cursor-pointer'
+          : 'px-3.5 py-1.5 rounded-full bg-white/10 text-zinc-300 text-xs font-bold cursor-pointer';
+        adminTab.style.display = '';
+      } else {
+        adminTab.className = 'hidden'; adminTab.style.display = 'none';
+      }
+
+      if (isAdminTab) { loadAllAdminOrders(); renderAdminProductsList(); }
+    }
+
+    function switchAdminSubTab(sub) {
+      if (!isCurrentUserAdmin()) return;
+      const isChats = sub === 'chats';
+      document.getElementById('adminSubChats').classList.toggle('hidden', !isChats);
+      document.getElementById('adminSubProducts').classList.toggle('hidden', isChats);
+      document.getElementById('btnAdminSubChats').className = isChats
+        ? 'h-8 rounded-lg btn-ghost-purple text-white text-[11px] font-extrabold uppercase cursor-pointer'
+        : 'h-8 rounded-lg text-zinc-400 hover:text-white text-[11px] font-extrabold uppercase cursor-pointer';
+      document.getElementById('btnAdminSubProducts').className = !isChats
+        ? 'h-8 rounded-lg btn-ghost-purple text-white text-[11px] font-extrabold uppercase cursor-pointer'
+        : 'h-8 rounded-lg text-zinc-400 hover:text-white text-[11px] font-extrabold uppercase cursor-pointer';
+      if (isChats) loadAllAdminOrders();
+      else renderAdminProductsList();
+    }
+
+    function openAdminPanelDirect(subTab = 'products') {
+      if (!isCurrentUserAdmin()) return;
+      openModal('authModal'); switchUserPanel('admin'); switchAdminSubTab(subTab);
+    }
+
+    function editProductFromCard(e, productId) {
+      e.stopPropagation();
+      if (!isCurrentUserAdmin()) return;
+      openModal('authModal'); switchUserPanel('admin'); switchAdminSubTab('products'); startEditProduct(productId);
+    }
+
+    async function loadUserProfile(user) {
+      if (!user) { state.currentUser = null; state.currentProfile = null; updateAuthUI(); renderCatalog(); return; }
+      state.currentUser = user;
+      const fallbackName = user.user_metadata?.full_name || user.email.split('@')[0];
+      const adminFlag = user.email.trim().toLowerCase() === ADMIN_EMAIL;
+      state.currentProfile = { id: user.id, full_name: fallbackName, email: user.email, role: adminFlag ? 'admin' : 'customer' };
+
+      try {
+        const { data } = await withTimeout(supabaseClient.from('profiles').select('*').eq('id', user.id).maybeSingle(), 4000);
+        if (data) state.currentProfile = { ...data, role: adminFlag ? 'admin' : 'customer' };
+      } catch (_e) {}
+
+      updateAuthUI(); renderCatalog();
+    }
+
+    function updateAuthUI() {
+      const user = state.currentUser;
+      const profile = state.currentProfile;
+      const dot = document.getElementById('authHeaderDot');
+      const icon = document.getElementById('authHeaderIcon');
+      const label = document.getElementById('authHeaderLabel');
+
+      setElVisible(document.getElementById('adminQuickActionsBar'), false);
+      setElVisible(document.getElementById('adminDbStatus'), false);
+      setElVisible(document.getElementById('tabUserAdmin'), false);
+      setElVisible(document.getElementById('panelUserAdmin'), false);
+
+      if (!user) {
+        dot.classList.add('hidden'); icon.classList.remove('hidden'); label.textContent = 'Entrar';
+        document.getElementById('authGuestView').classList.remove('hidden');
+        document.getElementById('authUserView').classList.add('hidden');
+        document.getElementById('authModalDialog').classList.remove('max-w-3xl');
+        document.getElementById('authModalDialog').classList.add('max-w-lg');
+        return;
+      }
+
+      const displayName = profile?.full_name || user.email.split('@')[0];
+      const firstName = displayName.split(' ')[0];
+      const isAdmin = isCurrentUserAdmin();
+
+      dot.classList.remove('hidden'); icon.classList.add('hidden');
+      label.textContent = window.innerWidth < 640 ? firstName : displayName;
+
+      document.getElementById('authGuestView').classList.add('hidden');
+      document.getElementById('authUserView').classList.remove('hidden');
+      document.getElementById('userAvatarInitial').textContent = displayName.charAt(0).toUpperCase();
+      document.getElementById('userDisplayName').textContent = displayName;
+      document.getElementById('userDisplayEmail').textContent = user.email;
+
+      const roleBadge = document.getElementById('userRoleBadge');
+      if (isAdmin) {
+        roleBadge.textContent = 'Admin';
+        roleBadge.className = 'px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[9px] font-bold uppercase';
+        setElVisible(document.getElementById('tabUserAdmin'), true, '');
+        setElVisible(document.getElementById('adminQuickActionsBar'), true, 'flex');
+        setElVisible(document.getElementById('adminDbStatus'), true, 'inline-flex');
+        loadAllAdminOrders(); renderAdminProductsList();
+      } else {
+        roleBadge.textContent = 'Cliente';
+        roleBadge.className = 'px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[9px] font-bold uppercase';
+      }
+
+      switchUserPanel('orders');
+      loadLoggedUserOrders();
+    }
+
+    function resumePendingPurchaseIfAny() {
+      if (Array.isArray(state.pendingCheckoutItems) && state.pendingCheckoutItems.length > 0) {
+        const items = [...state.pendingCheckoutItems];
+        state.pendingCheckoutItems = null;
+        closeModal('authModal');
+        startCheckout(items);
+      }
+    }
+
+    async function handleRegisterSubmit(e) {
+      e.preventDefault(); hideAuthFeedback();
+      const fullName = document.getElementById('regName').value.trim();
+      const email = document.getElementById('regEmail').value.trim().toLowerCase();
+      const password = document.getElementById('regPassword').value;
+      const confirm = document.getElementById('regPasswordConfirm').value;
+
+      if (password !== confirm) { showAuthFeedback('As senhas digitadas não coincidem.', 'error'); return; }
+      const btn = document.getElementById('btnSubmitRegister');
+      btn.disabled = true; btn.textContent = 'Criando conta...';
+
+      try {
+        const { data, error } = await withTimeout(
+          supabaseClient.auth.signUp({ email, password, options: { data: { full_name: fullName } } }),
+          7000
+        );
+        if (error) throw error;
+        if (data?.session && data?.user) {
+          await loadUserProfile(data.user);
+          document.getElementById('formRegister').reset();
+          resumePendingPurchaseIfAny();
+        } else {
+          showAuthFeedback('Conta criada! Verifique seu e-mail ou desative "Confirm email" no Supabase.', 'success');
+          document.getElementById('formRegister').reset();
+        }
+      } catch (err) { showAuthFeedback(translateAuthError(err.message), 'error'); }
+      finally { btn.disabled = false; btn.textContent = 'Criar Minha Conta'; }
+    }
+
+    async function handleLoginSubmit(e) {
+      e.preventDefault(); hideAuthFeedback();
+      const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+      const password = document.getElementById('loginPassword').value;
+      const btn = document.getElementById('btnSubmitLogin');
+      btn.disabled = true; btn.textContent = 'Entrando...';
+
+      try {
+        const { data, error } = await withTimeout(supabaseClient.auth.signInWithPassword({ email, password }), 7000);
+        if (error) throw error;
+        if (data?.user) {
+          await loadUserProfile(data.user);
+          document.getElementById('formLogin').reset();
+          resumePendingPurchaseIfAny();
+        }
+      } catch (err) { showAuthFeedback(translateAuthError(err.message), 'error'); }
+      finally { btn.disabled = false; btn.textContent = 'Entrar na Conta'; }
+    }
+
+    async function handleLogout() {
+      try { await withTimeout(supabaseClient.auth.signOut(), 4000); } catch (_e) {}
+      closeOrderChat(); state.currentUser = null; state.currentProfile = null; state.pendingCheckoutItems = null;
+      resetAdminForm(); updateAuthUI(); renderCatalog(); switchAuthMode('login');
+    }
+
+    function renderStatusBadge(status) {
+      const delivered = status === 'entregue' || status === 'delivered';
+      return delivered
+        ? '<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[9px] font-bold uppercase">Entregue</span>'
+        : '<span class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[9px] font-bold uppercase">Aguardando</span>';
+    }
+
+    function formatOrderItemsInline(items) {
+      if (!Array.isArray(items) || items.length === 0) return 'Produto digital';
+      return items.map(i => `${i.qty || 1}x ${i.title}`).join(', ');
+    }
+
+    async function loadLoggedUserOrders() {
+      if (!state.currentUser) return;
+      const box = document.getElementById('userOrdersList');
+      box.innerHTML = '<p class="text-zinc-400">Carregando pedidos...</p>';
+
+      try {
+        const { data, error } = await withTimeout(
+          supabaseClient.from('orders').select('*').eq('customer_email', state.currentUser.email.toLowerCase()).order('created_at', { ascending: false }),
+          5000
+        );
+        if (error) throw error;
+        if (!data || data.length === 0) {
+          box.innerHTML = '<div class="bg-white/[0.03] border border-white/10 rounded-xl p-4 text-center text-zinc-400">Você ainda não realizou compras.</div>';
+          return;
+        }
+        box.innerHTML = data.map(ord => `
+          <div class="bg-white/[0.04] border border-white/10 rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <span class="font-mono text-[11px] font-bold text-white">#${escapeHtml(String(ord.id).slice(0, 8).toUpperCase())}</span>
+                ${renderStatusBadge(ord.status)}
+              </div>
+              <span class="text-[10px] text-zinc-400">${formatDateTime(ord.created_at)}</span>
+            </div>
+            <p class="text-xs text-zinc-200 line-clamp-2">${escapeHtml(formatOrderItemsInline(ord.items))}</p>
+            <div class="flex items-center justify-between pt-1.5 border-t border-white/[0.06]">
+              <strong class="text-xs text-purple-300">${formatBRL(ord.total_amount)}</strong>
+              <button type="button" onclick="openOrderChat('${escapeHtml(ord.id)}')" class="px-3 py-1.5 rounded-full btn-ghost-purple text-white text-[10px] font-extrabold uppercase cursor-pointer">
+                💬 Abrir Chat
+              </button>
+            </div>
+          </div>
+        `).join('');
+      } catch (err) { box.innerHTML = `<p class="text-amber-400">Erro: ${escapeHtml(err.message)}</p>`; }
+    }
+
+    async function loadAllAdminOrders() {
+      if (!isCurrentUserAdmin()) return;
+      const box = document.getElementById('adminOrdersList');
+      if (!box) return;
+      box.innerHTML = '<p class="text-xs text-zinc-400 py-4 text-center">Carregando compras...</p>';
+
+      try {
+        const { data, error } = await withTimeout(
+          supabaseClient.from('orders').select('*').order('created_at', { ascending: false }).limit(100),
+          6000
+        );
+        if (error) throw error;
+        const orders = data || [];
+        document.getElementById('adminOrdersCount').textContent = orders.length;
+        if (orders.length === 0) {
+          box.innerHTML = '<div class="bg-white/[0.03] border border-white/10 rounded-xl p-5 text-center text-xs text-zinc-400">Nenhuma compra registrada.</div>';
+          return;
+        }
+        box.innerHTML = orders.map(ord => `
+          <div class="bg-white/[0.04] border border-white/10 hover:border-purple-500/45 rounded-xl p-3 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <span class="font-mono text-[11px] font-extrabold text-white">#${escapeHtml(String(ord.id).slice(0, 8).toUpperCase())}</span>
+                ${renderStatusBadge(ord.status)}
+              </div>
+              <span class="text-[10px] text-zinc-400">${formatDateTime(ord.created_at)}</span>
+            </div>
+            <div class="text-[11px] text-zinc-300 space-y-0.5">
+              <p class="truncate">${escapeHtml(ord.customer_email)} ${ord.customer_phone ? `• <span class="text-emerald-300">${escapeHtml(ord.customer_phone)}</span>` : ''}</p>
+              <p class="text-zinc-400 truncate">${escapeHtml(formatOrderItemsInline(ord.items))}</p>
+            </div>
+            <div class="flex items-center justify-between pt-1.5 border-t border-white/[0.06]">
+              <strong class="text-xs text-purple-300">${formatBRL(ord.total_amount)}</strong>
+              <button type="button" onclick="openOrderChat('${escapeHtml(ord.id)}')" class="px-3 py-1 rounded-full btn-ghost-purple text-white text-[10px] font-extrabold uppercase cursor-pointer">
+                💬 Abrir Chat
+              </button>
+            </div>
+          </div>
+        `).join('');
+      } catch (err) { box.innerHTML = `<p class="text-xs text-rose-400">Erro: ${escapeHtml(err.message)}</p>`; }
+    }
+
+    // CHAT POR COMPRA
+    async function openOrderChat(orderId) {
+      if (!orderId) return;
+      closeOrderChat(false); closeModal('authModal'); closeModal('checkoutModal'); openModal('orderChatModal');
+      const msgBox = document.getElementById('chatMessagesContainer');
+      msgBox.innerHTML = '<p class="text-xs text-zinc-400 text-center py-8">Abrindo conversa do pedido...</p>';
+
+      try {
+        const { data: order, error } = await withTimeout(supabaseClient.from('orders').select('*').eq('id', orderId).single(), 6000);
+        if (error) throw error;
+        state.activeChatOrder = order; state.lastRenderedMsgCount = 0;
+        updateChatHeaderUI(order); await fetchAndRenderChatMessages(orderId, true);
+
+        state.chatChannel = supabaseClient
+          .channel(`chat-order-${orderId}`)
+          .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'order_messages', filter: `order_id=eq.${orderId}` },
+            () => fetchAndRenderChatMessages(orderId, true))
+          .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders', filter: `id=eq.${orderId}` },
+            (payload) => { if (payload?.new) { state.activeChatOrder = payload.new; updateChatHeaderUI(payload.new); } })
+          .subscribe();
+
+        state.chatPollInterval = setInterval(() => {
+          if (state.activeChatOrder && state.activeChatOrder.id === orderId) fetchAndRenderChatMessages(orderId, false);
+        }, 3000);
+      } catch (err) {
+        msgBox.innerHTML = `<div class="bg-rose-500/15 border border-rose-500/40 rounded-xl p-4 text-xs text-rose-300 text-center">Erro ao abrir chat (${escapeHtml(err.message)}).</div>`;
+      }
+    }
+
+    function updateChatHeaderUI(order) {
+      if (!order) return;
+      const shortId = String(order.id).slice(0, 8).toUpperCase();
+      const delivered = order.status === 'entregue' || order.status === 'delivered';
+      const isAdmin = isCurrentUserAdmin();
+
+      document.getElementById('chatOrderTitle').textContent = `Pedido #${shortId}`;
+      document.getElementById('chatCustomerMeta').textContent = `${order.customer_email || ''}${order.customer_phone ? ' • ' + order.customer_phone : ''}`;
+      document.getElementById('chatItemsSummary').textContent = formatOrderItemsInline(order.items);
+      document.getElementById('chatOrderTotal').textContent = formatBRL(order.total_amount);
+
+      const badge = document.getElementById('chatOrderStatusBadge');
+      badge.textContent = delivered ? 'Entregue' : 'Aguardando';
+      badge.className = delivered
+        ? 'px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold uppercase bg-emerald-500/20 border border-emerald-500/40 text-emerald-300'
+        : 'px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold uppercase bg-amber-500/20 border border-amber-500/40 text-amber-300';
+
+      const btnDelivered = document.getElementById('btnMarkOrderDelivered');
+      const waLink = document.getElementById('chatWhatsappLink');
+      if (isAdmin) {
+        setElVisible(btnDelivered, !delivered, '');
+        const digits = String(order.customer_phone || '').replace(/\D/g, '');
+        if (digits.length >= 10) {
+          waLink.href = `https://wa.me/${digits.startsWith('55') ? digits : '55' + digits}?text=${encodeURIComponent(`Olá! Sobre seu pedido #${shortId} na GHOST STORE:`)}`;
+          setElVisible(waLink, true, '');
+        } else setElVisible(waLink, false);
+      } else { setElVisible(btnDelivered, false); setElVisible(waLink, false); }
+    }
+
+    async function fetchAndRenderChatMessages(orderId, forceScroll = false) {
+      try {
+        const { data, error } = await withTimeout(
+          supabaseClient.from('order_messages').select('*').eq('order_id', orderId).order('created_at', { ascending: true }),
+          5000
+        );
+        if (error) throw error;
+        const messages = data || [];
+        if (!forceScroll && messages.length === state.lastRenderedMsgCount) return;
+
+        const container = document.getElementById('chatMessagesContainer');
+        const isAdminViewer = isCurrentUserAdmin();
+
+        container.innerHTML = messages.length === 0
+          ? '<p class="text-xs text-zinc-500 text-center py-8">Envie uma mensagem abaixo.</p>'
+          : messages.map(m => {
+              const formattedText = escapeHtml(m.message).replace(/\n/g, '<br>');
+              if (m.sender_role === 'system') {
+                return `<div class="flex justify-center"><div class="max-w-[92%] bg-purple-500/10 border border-purple-500/25 rounded-xl px-3.5 py-2 text-[11px] text-purple-200 leading-relaxed text-center">${formattedText}</div></div>`;
+              }
+              const isMine = (isAdminViewer && m.sender_role === 'admin') || (!isAdminViewer && m.sender_role === 'customer');
+              const isAdminMsg = m.sender_role === 'admin';
+              return `
+                <div class="flex ${isMine ? 'justify-end' : 'justify-start'}">
+                  <div class="max-w-[85%] rounded-2xl px-3.5 py-2 space-y-1 ${
+                    isMine ? 'bg-gradient-to-br from-[#9333ea] to-[#7e22ce] text-white rounded-br-sm shadow'
+                    : isAdminMsg ? 'bg-[#1b1629] border border-purple-500/45 text-white rounded-bl-sm'
+                    : 'bg-[#1b1b24] border border-white/10 text-zinc-100 rounded-bl-sm'
+                  }">
+                    <div class="flex items-center justify-between gap-3 text-[9px] ${isMine ? 'text-purple-100/80' : 'text-zinc-400'}">
+                      <span class="font-bold uppercase">${isAdminMsg ? '🛡️ Admin' : escapeHtml(m.sender_name || 'Cliente')}</span>
+                      <span>${formatDateTime(m.created_at)}</span>
+                    </div>
+                    <div class="text-xs leading-relaxed break-words select-text">${formattedText}</div>
+                    ${isAdminMsg ? `<div class="pt-0.5 flex justify-end"><button type="button" data-copy="${escapeHtml(m.message)}" onclick="copyTextFromButton(this)" class="px-2 py-0.5 rounded bg-black/30 hover:bg-black/50 text-[9px] font-bold text-purple-200 cursor-pointer">Copiar</button></div>` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('');
+
+        state.lastRenderedMsgCount = messages.length;
+        container.scrollTop = container.scrollHeight;
+      } catch (_err) {}
+    }
+
+    async function sendChatMessage(e) {
+      e.preventDefault();
+      if (!state.activeChatOrder) return;
+      const input = document.getElementById('chatMessageInput');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const btn = document.getElementById('btnChatSend');
+      btn.disabled = true;
+      const isAdmin = isCurrentUserAdmin();
+
+      try {
+        const { error } = await withTimeout(
+          supabaseClient.from('order_messages').insert([{
+            order_id: state.activeChatOrder.id,
+            sender_role: isAdmin ? 'admin' : 'customer',
+            sender_name: isAdmin ? 'Admin GHOST STORE' : (state.currentProfile?.full_name || state.activeChatOrder.customer_email || 'Cliente'),
+            message: text
+          }]),
+          6000
+        );
+        if (error) throw error;
+        input.value = '';
+        await fetchAndRenderChatMessages(state.activeChatOrder.id, true);
+      } catch (err) { alert('Erro ao enviar: ' + err.message); }
+      finally { btn.disabled = false; input.focus(); }
+    }
+
+    async function markActiveOrderDelivered() {
+      if (!isCurrentUserAdmin() || !state.activeChatOrder) return;
+      const orderId = state.activeChatOrder.id;
+      try {
+        const { error } = await withTimeout(supabaseClient.from('orders').update({ status: 'entregue' }).eq('id', orderId), 6000);
+        if (error) throw error;
+        await withTimeout(supabaseClient.from('order_messages').insert([{
+          order_id: orderId, sender_role: 'system', sender_name: 'GHOST STORE',
+          message: 'Pedido marcado como ENTREGUE pelo administrador. Obrigado pela preferência!'
+        }]), 5000);
+        state.activeChatOrder.status = 'entregue';
+        updateChatHeaderUI(state.activeChatOrder);
+        await fetchAndRenderChatMessages(orderId, true);
+        loadAllAdminOrders();
+      } catch (err) { alert('Erro: ' + err.message); }
+    }
+
+    function closeOrderChat(hideModal = true) {
+      if (state.chatChannel) { supabaseClient.removeChannel(state.chatChannel); state.chatChannel = null; }
+      if (state.chatPollInterval) { clearInterval(state.chatPollInterval); state.chatPollInterval = null; }
+      state.activeChatOrder = null; state.lastRenderedMsgCount = 0;
+      if (hideModal) closeModal('orderChatModal');
+    }
+
+    // ADMIN PRODUTOS
+    function showAdminFeedback(msg, isError = false) {
+      const fb = document.getElementById('adminFeedback');
+      fb.textContent = msg; fb.classList.remove('hidden');
+      fb.className = isError ? 'text-xs font-semibold text-rose-400' : 'text-xs font-semibold text-emerald-400';
+    }
+
+    function resetAdminForm() {
+      document.getElementById('adminEditId').value = '';
+      document.getElementById('adminFormHeading').textContent = 'Cadastrar Novo Produto';
+      document.getElementById('btnAdminCancelEdit').classList.add('hidden');
+      document.getElementById('btnAdminSaveProduct').textContent = 'Cadastrar Produto';
+      document.getElementById('adminNewTitle').value = '';
+      document.getElementById('adminNewCategory').value = 'streaming';
+      document.getElementById('adminNewPrice').value = '4.60';
+      document.getElementById('adminNewStock').value = '20';
+      document.getElementById('adminNewDesc').value = '';
+      clearAdminPhoto();
+      document.getElementById('adminFeedback').classList.add('hidden');
+    }
+
+    function startEditProduct(productId) {
+      if (!isCurrentUserAdmin()) return;
+      const prod = state.products.find(p => p.id === productId);
+      if (!prod) return;
+
+      document.getElementById('adminEditId').value = prod.id;
+      document.getElementById('adminFormHeading').textContent = `Editando: ${prod.title}`;
+      document.getElementById('btnAdminCancelEdit').classList.remove('hidden');
+      document.getElementById('btnAdminSaveProduct').textContent = 'Salvar Alterações';
+      document.getElementById('adminNewTitle').value = prod.title || '';
+      document.getElementById('adminNewCategory').value = prod.category || 'streaming';
+      document.getElementById('adminNewPrice').value = Number(prod.price || 0).toFixed(2);
+      document.getElementById('adminNewStock').value = prod.stock_count ?? 10;
+      document.getElementById('adminNewDesc').value = prod.description || '';
+      document.getElementById('adminPhotoFile').value = '';
+      const cover = prod.cover_url || '';
+      document.getElementById('adminPhotoUrl').value = cover.startsWith('http') ? cover : '';
+      setAdminPhotoPreview(cover);
+      document.getElementById('adminFeedback').classList.add('hidden');
+      document.getElementById('authModalDialog').scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function saveAdminProduct() {
+      if (!isCurrentUserAdmin()) return;
+      const editId = document.getElementById('adminEditId').value.trim();
+      const title = document.getElementById('adminNewTitle').value.trim();
+      const category = document.getElementById('adminNewCategory').value;
+      const price = parseFloat(document.getElementById('adminNewPrice').value);
+      const stock_count = parseInt(document.getElementById('adminNewStock').value, 10);
+      const description = document.getElementById('adminNewDesc').value.trim();
+      const urlInput = document.getElementById('adminPhotoUrl').value.trim();
+      const cover_url = state.adminPhotoData || urlInput || null;
+
+      if (!title) { showAdminFeedback('Informe o nome do produto.', true); return; }
+      if (isNaN(price) || price < 0) { showAdminFeedback('Informe um preço válido.', true); return; }
+
+      const btn = document.getElementById('btnAdminSaveProduct');
+      btn.disabled = true; btn.textContent = editId ? 'Salvando...' : 'Cadastrando...';
+
+      try {
+        if (editId) {
+          const { error } = await withTimeout(
+            supabaseClient.from('products').update({ title, category, price, stock_count: isNaN(stock_count) ? 0 : stock_count, description, cover_url }).eq('id', editId),
+            7000
+          );
+          if (error) throw error;
+        } else {
+          const { error } = await withTimeout(
+            supabaseClient.from('products').insert([{ id: `${category}-${Date.now()}`, title, category, price, stock_count: isNaN(stock_count) ? 10 : stock_count, description, cover_url, active: true }]),
+            7000
+          );
+          if (error) throw error;
+        }
+        await syncProductsFromSupabase();
+        const wasEditing = Boolean(editId);
+        resetAdminForm();
+        showAdminFeedback(wasEditing ? 'Produto atualizado!' : 'Produto cadastrado!', false);
+      } catch (err) { showAdminFeedback('Erro: ' + err.message, true); }
+      finally { btn.disabled = false; btn.textContent = document.getElementById('adminEditId').value ? 'Salvar Alterações' : 'Cadastrar Produto'; }
+    }
+
+    async function deleteAdminProduct(productId) {
+      if (!isCurrentUserAdmin()) return;
+      const prod = state.products.find(p => p.id === productId);
+      if (!prod || !confirm(`Excluir "${prod.title}"?`)) return;
+      try {
+        const { error } = await withTimeout(supabaseClient.from('products').delete().eq('id', productId), 6000);
+        if (error) throw error;
+        if (document.getElementById('adminEditId').value === productId) resetAdminForm();
+        await syncProductsFromSupabase();
+        showAdminFeedback('Produto excluído.', false);
+      } catch (err) { showAdminFeedback('Erro: ' + err.message, true); }
+    }
+
+    function renderAdminProductsList() {
+      const container = document.getElementById('adminProductsList');
+      if (!container) return;
+      const q = state.adminSearch.trim().toLowerCase();
+      const filtered = state.products.filter(p => !q || p.title.toLowerCase().includes(q));
+      document.getElementById('adminProductCount').textContent = filtered.length;
+
+      container.innerHTML = filtered.length === 0
+        ? '<p class="text-xs text-zinc-500 text-center py-5">Nenhum produto encontrado.</p>'
+        : filtered.map(p => `
+            <div class="bg-white/[0.04] border border-white/10 rounded-xl p-2 flex items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-12 h-9 rounded-md overflow-hidden bg-[#161620] border border-white/10 shrink-0 flex items-center justify-center">
+                  ${p.cover_url ? `<img src="${escapeHtml(p.cover_url)}" alt="" class="w-full h-full object-cover" />` : `<span class="text-[9px] font-bold text-purple-300">${p.category === 'streaming' ? 'TV' : 'STEAM'}</span>`}
+                </div>
+                <div class="min-w-0">
+                  <p class="text-xs font-bold text-white truncate">${escapeHtml(p.title)}</p>
+                  <p class="text-[10px] text-zinc-400">${formatBRL(p.price)} • ${p.stock_count ?? 0} un.</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="startEditProduct('${escapeHtml(p.id)}')" class="px-2.5 py-1 rounded-lg bg-purple-600/25 hover:bg-purple-600 text-purple-200 hover:text-white text-[10px] font-bold cursor-pointer">Editar</button>
+                <button type="button" onclick="deleteAdminProduct('${escapeHtml(p.id)}')" class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-600 text-rose-300 hover:text-white text-[10px] font-bold cursor-pointer">✕</button>
+              </div>
+            </div>
+          `).join('');
+    }
+
+    // VITRINE
+    function drawProductArt(canvas, product) {
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      const isStream = product.category === 'streaming';
+
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      if (isStream) { grad.addColorStop(0, '#1e1035'); grad.addColorStop(0.55, '#4c1d95'); grad.addColorStop(1, '#be185d'); }
+      else { grad.addColorStop(0, '#0f172a'); grad.addColorStop(0.55, '#3b0764'); grad.addColorStop(1, '#7e22ce'); }
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.07)';
+      ctx.beginPath(); ctx.arc(w * 0.85, h * 0.2, h * 0.45, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = 'rgba(0,0,0,0.48)';
+      ctx.fillRect(0, h - 64, w, 64);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 24px Inter, sans-serif';
+      const label = product.title.length > 22 ? product.title.slice(0, 22) + '...' : product.title;
+      ctx.fillText(label, 16, h - 24);
+
+      ctx.fillStyle = isStream ? '#f472b6' : '#c084fc';
+      ctx.font = '700 15px Inter, sans-serif';
+      ctx.fillText(isStream ? 'STREAMING 4K' : 'CONTA STEAM', 16, 32);
+    }
+
+    async function syncProductsFromSupabase() {
+      const dot = document.getElementById('adminDbDot');
+      const txt = document.getElementById('adminDbText');
+      try {
+        const { data, error } = await withTimeout(
+          supabaseClient.from('products').select('*').eq('active', true).order('created_at', { ascending: true }),
+          6000
+        );
+        if (error) throw error;
+        if (Array.isArray(data) && data.length > 0) {
+          state.products = data;
+          if (dot && txt) { dot.className = 'w-2 h-2 rounded-full bg-emerald-400'; txt.textContent = `Online • ${data.length}`; }
+        }
+      } catch (_err) {
+        if (dot && txt) { dot.className = 'w-2 h-2 rounded-full bg-amber-400'; txt.textContent = 'Local'; }
+      }
+      renderCatalog();
+      if (isCurrentUserAdmin()) renderAdminProductsList();
+    }
+
+    function renderCatalog() {
+      const q = state.searchQuery.trim().toLowerCase();
+      const streamings = state.products.filter(p => p.category === 'streaming');
+      const games = state.products.filter(p => p.category === 'game');
+
+      document.getElementById('countCatAll').textContent = state.products.length;
+      document.getElementById('countCatStreaming').textContent = streamings.length;
+      document.getElementById('countCatGame').textContent = games.length;
+
+      const filteredStreamings = streamings.filter(p => !q || p.title.toLowerCase().includes(q));
+      const filteredGames = games.filter(p => {
+        const matchQ = !q || p.title.toLowerCase().includes(q);
+        const firstChar = p.title.trim().charAt(0).toUpperCase();
+        return matchQ && (state.letterFilter === 'ALL' || firstChar === state.letterFilter);
+      });
+
+      document.getElementById('sectionStreamings').classList.toggle('hidden', state.categoryFilter === 'game' || (q && filteredStreamings.length === 0));
+      document.getElementById('sectionGames').classList.toggle('hidden', state.categoryFilter === 'streaming' || (q && filteredGames.length === 0));
+
+      const totalVisible = (state.categoryFilter === 'game' ? 0 : filteredStreamings.length) +
+                           (state.categoryFilter === 'streaming' ? 0 : filteredGames.length);
+
+      const searchInfo = document.getElementById('searchResultInfo');
+      const emptyState = document.getElementById('emptySearchState');
+      if (q) {
+        searchInfo.classList.remove('hidden');
+        document.getElementById('searchTermDisplay').textContent = `"${state.searchQuery}"`;
+        document.getElementById('searchCountDisplay').textContent = totalVisible;
+        emptyState.classList.toggle('hidden', totalVisible > 0);
+      } else {
+        searchInfo.classList.add('hidden');
+        emptyState.classList.add('hidden');
+      }
+
+      renderProductGrid('gridStreamings', filteredStreamings);
+      const visibleGames = filteredGames.slice(0, state.gamesLimit);
+      renderProductGrid('gridGames', visibleGames);
+
+      document.getElementById('gamesShowingLabel').textContent = `${visibleGames.length} de ${filteredGames.length}`;
+      document.getElementById('emptyGamesLetterState').classList.toggle('hidden', filteredGames.length > 0 || Boolean(q));
+      document.getElementById('gamesPaginationWrap').classList.toggle('hidden', filteredGames.length <= state.gamesLimit);
+    }
+
+    function renderProductGrid(containerId, items) {
+      const grid = document.getElementById(containerId);
+      grid.innerHTML = '';
+      const adminLogged = isCurrentUserAdmin();
+
+      items.forEach(prod => {
+        const card = document.createElement('article');
+        card.className = 'product-card cursor-pointer';
+        card.onclick = () => openProductModal(prod);
+
+        const hasCover = Boolean(prod.cover_url);
+        const editBadgeHtml = adminLogged
+          ? `<button type="button" onclick="editProductFromCard(event, '${escapeHtml(prod.id)}')" class="absolute top-1.5 left-1.5 z-10 px-2 py-0.5 rounded-full bg-amber-500/95 hover:bg-amber-400 text-black text-[9px] font-extrabold uppercase shadow cursor-pointer">Editar</button>`
+          : '';
+
+        card.innerHTML = `
+          <div class="relative aspect-[16/10] w-full bg-[#15151d] overflow-hidden">
+            <canvas width="400" height="250" class="w-full h-full object-cover block ${hasCover ? 'hidden' : ''}"></canvas>
+            ${hasCover ? `<img src="${escapeHtml(prod.cover_url)}" alt="${escapeHtml(prod.title)}" class="w-full h-full object-cover block" onerror="this.classList.add('hidden'); this.previousElementSibling.classList.remove('hidden');" />` : ''}
+            ${editBadgeHtml}
+            <span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-full bg-black/75 border border-white/15 text-[9px] sm:text-[10px] font-bold text-emerald-400">
+              ${prod.stock_count ?? 10} un.
+            </span>
+          </div>
+          <div class="p-2.5 sm:p-3.5 flex-1 flex flex-col justify-between gap-2">
+            <div>
+              <h3 class="text-[12px] sm:text-sm font-bold text-white line-clamp-2 leading-tight">${escapeHtml(prod.title)}</h3>
+              <p class="text-[10px] sm:text-[11px] text-zinc-400 mt-0.5 truncate">À vista no PIX</p>
+            </div>
+            <div class="pt-2 border-t border-white/[0.06] flex items-center justify-between gap-1.5">
+              <span class="text-sm sm:text-base font-black text-white whitespace-nowrap">${formatBRL(prod.price)}</span>
+              <button type="button" class="px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full btn-ghost-purple text-white text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wide shrink-0">
+                Comprar
+              </button>
+            </div>
+          </div>
+        `;
+
+        grid.appendChild(card);
+        drawProductArt(card.querySelector('canvas'), prod);
+      });
+    }
+
+    function buildAZBar() {
+      const bar = document.getElementById('azFilterBar');
+      const letters = ['ALL', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')];
+      bar.innerHTML = letters.map(l => `
+        <button type="button" onclick="setLetterFilter('${l}')" data-letter="${l}" class="az-btn shrink-0 px-2.5 py-1 rounded-lg text-[10px] sm:text-[11px] font-bold transition-colors cursor-pointer ${l === 'ALL' ? 'bg-[#9333ea] text-white' : 'bg-white/5 text-zinc-400 hover:text-white'}">
+          ${l === 'ALL' ? 'Todas' : l}
+        </button>
+      `).join('');
+    }
+
+    function setLetterFilter(letter) {
+      state.letterFilter = letter;
+      document.querySelectorAll('.az-btn').forEach(btn => {
+        const active = btn.dataset.letter === letter;
+        btn.className = `az-btn shrink-0 px-2.5 py-1 rounded-lg text-[10px] sm:text-[11px] font-bold transition-colors cursor-pointer ${active ? 'bg-[#9333ea] text-white' : 'bg-white/5 text-zinc-400 hover:text-white'}`;
+      });
+      renderCatalog();
+    }
+
+    function setCategoryFilter(cat) {
+      state.categoryFilter = cat;
+      const map = { all: 'tabCatAll', streaming: 'tabCatStreaming', game: 'tabCatGame' };
+      Object.entries(map).forEach(([key, id]) => {
+        document.getElementById(id).className = key === cat
+          ? 'shrink-0 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full text-[11px] sm:text-xs font-bold transition-all cursor-pointer btn-ghost-purple text-white'
+          : 'shrink-0 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full text-[11px] sm:text-xs font-bold transition-all cursor-pointer bg-[#27272a] hover:bg-[#32323a] border border-[#3f3f46] text-zinc-200';
+      });
+      renderCatalog();
+    }
+
+    function loadMoreGames() { state.gamesLimit += 30; renderCatalog(); }
+    function showAllGames() { state.gamesLimit = 9999; renderCatalog(); }
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+      if (id === 'checkoutModal') stopCheckoutTimers();
+    }
+
+    function stopCheckoutTimers() {
+      if (state.pixTimerInterval) { clearInterval(state.pixTimerInterval); state.pixTimerInterval = null; }
+      if (state.mpPollInterval) { clearInterval(state.mpPollInterval); state.mpPollInterval = null; }
+    }
+
+    function openProductModal(prod) {
+      state.activeModalProduct = prod;
+      state.modalQty = 1;
+      document.getElementById('modalTitle').textContent = prod.title;
+      document.getElementById('modalPrice').textContent = formatBRL(prod.price);
+      document.getElementById('modalDescription').textContent = prod.description || 'Conta digital verificada entregue no chat privado da sua compra.';
+      document.getElementById('modalQtyValue').textContent = '1';
+      document.getElementById('modalBuyNowBtn').textContent = `Comprar Agora — ${formatBRL(prod.price)}`;
+
+      drawProductArt(document.getElementById('modalCoverCanvas'), prod);
+      const img = document.getElementById('modalCoverImg');
+      if (prod.cover_url) { img.src = prod.cover_url; img.classList.remove('hidden'); img.onerror = () => img.classList.add('hidden'); }
+      else { img.removeAttribute('src'); img.classList.add('hidden'); }
+      openModal('productModal');
+    }
+
+    function updateModalQty(delta) {
+      if (!state.activeModalProduct) return;
+      state.modalQty = Math.max(1, Math.min(20, state.modalQty + delta));
+      document.getElementById('modalQtyValue').textContent = state.modalQty;
+      document.getElementById('modalBuyNowBtn').textContent = `Comprar Agora — ${formatBRL(state.activeModalProduct.price * state.modalQty)}`;
+    }
+
+    // CARRINHO
+    function saveCart() { localStorage.setItem('ghost_cart', JSON.stringify(state.cart)); renderCart(); }
+    function addToCart(prod, qty = 1) {
+      const existing = state.cart.find(i => i.id === prod.id);
+      if (existing) existing.qty += qty;
+      else state.cart.push({ id: prod.id, title: prod.title, price: Number(prod.price), qty });
+      saveCart();
+    }
+    function removeFromCart(id) { state.cart = state.cart.filter(i => i.id !== id); saveCart(); }
+
+    function getCartTotals() {
+      const subtotal = state.cart.reduce((acc, item) => acc + item.price * item.qty, 0);
+      const discount = state.coupon === 'GHOST10' ? subtotal * 0.10 : 0;
+      return { subtotal, discount, total: Math.max(0, subtotal - discount) };
+    }
+
+    function renderCart() {
+      const totalItems = state.cart.reduce((acc, i) => acc + i.qty, 0);
+      const badge = document.getElementById('cartBadge');
+      badge.textContent = totalItems;
+      badge.classList.toggle('hidden', totalItems === 0);
+      document.getElementById('cartSubtitle').textContent = `${totalItems} item(ns)`;
+
+      const list = document.getElementById('cartItemsList');
+      list.innerHTML = state.cart.length === 0
+        ? '<p class="text-xs text-zinc-500 text-center py-10">Seu carrinho está vazio.</p>'
+        : state.cart.map(item => `
+            <div class="bg-white/[0.04] border border-white/10 rounded-xl p-2.5 flex items-center justify-between gap-2.5">
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-white truncate">${escapeHtml(item.title)}</p>
+                <p class="text-[11px] text-purple-300 mt-0.5">${item.qty}x ${formatBRL(item.price)}</p>
+              </div>
+              <button type="button" onclick="removeFromCart('${escapeHtml(item.id)}')" class="text-[11px] text-zinc-400 hover:text-rose-400 cursor-pointer shrink-0">Remover</button>
+            </div>
+          `).join('');
+
+      const { subtotal, discount, total } = getCartTotals();
+      document.getElementById('cartSubtotal').textContent = formatBRL(subtotal);
+      document.getElementById('cartTotal').textContent = formatBRL(total);
+      document.getElementById('cartDiscountRow').classList.toggle('hidden', discount === 0);
+      document.getElementById('appliedCouponCode').textContent = state.coupon || '';
+      document.getElementById('cartDiscountAmount').textContent = `- ${formatBRL(discount)}`;
+      document.getElementById('btnCheckoutPix').disabled = state.cart.length === 0;
+    }
+
+    function openCart() { renderCart(); document.getElementById('cartBackdrop').classList.remove('hidden'); document.getElementById('cartDrawer').classList.remove('translate-x-full'); }
+    function closeCart() { document.getElementById('cartBackdrop').classList.add('hidden'); document.getElementById('cartDrawer').classList.add('translate-x-full'); }
+
+    // ============================================================
+    // CHECKOUT MERCADO PAGO PIX REAL (SOMENTE COM CONTA LOGADA)
+    // ============================================================
+    function startCheckout(itemsToBuy) {
+      if (!requireAccountForPurchase(itemsToBuy)) return;
+
+      stopCheckoutTimers();
+      state.mpPaymentId = null;
+      state.checkoutItems = itemsToBuy;
+      const subtotal = itemsToBuy.reduce((acc, i) => acc + i.price * i.qty, 0);
+      const discount = state.coupon === 'GHOST10' ? subtotal * 0.10 : 0;
+      state.checkoutTotal = Number(Math.max(0, subtotal - discount).toFixed(2));
+
+      document.getElementById('checkoutErrorBox').classList.add('hidden');
+      const emailInput = document.getElementById('checkoutEmail');
+      const phoneInput = document.getElementById('checkoutPhone');
+      emailInput.value = state.currentUser.email;
+      phoneInput.disabled = false;
+
+      document.getElementById('mpStepGenerate').classList.remove('hidden');
+      document.getElementById('mpStepPay').classList.add('hidden');
+
+      document.getElementById('checkoutSummaryList').innerHTML = itemsToBuy
+        .map(i => `<div class="flex justify-between gap-2"><span class="truncate">${i.qty}x ${escapeHtml(i.title)}</span><strong class="shrink-0">${formatBRL(i.price * i.qty)}</strong></div>`)
+        .join('');
+      document.getElementById('checkoutTotalAmount').textContent = formatBRL(state.checkoutTotal);
+
+      closeCart();
+      closeModal('productModal');
+      openModal('checkoutModal');
+    }
+
+    async function generateMercadoPagoPix() {
+      if (!requireAccountForPurchase(state.checkoutItems)) return;
+
+      const phoneInput = document.getElementById('checkoutPhone');
+      const errBox = document.getElementById('checkoutErrorBox');
+
+      const email = state.currentUser.email.trim().toLowerCase();
+      const phone = phoneInput.value.trim();
+
+      errBox.classList.add('hidden');
+      if (phone.replace(/\D/g, '').length < 10) {
+        errBox.textContent = 'Informe um telefone/WhatsApp válido com DDD.';
+        errBox.classList.remove('hidden');
+        phoneInput.focus();
+        return;
+      }
+
+      const btn = document.getElementById('btnGenerateMpPix');
+      btn.disabled = true;
+      btn.textContent = 'Gerando PIX no Mercado Pago...';
+
+      try {
+        const desc = state.checkoutItems.map(i => `${i.qty}x ${i.title}`).join(', ');
+        const { data, error } = await withTimeout(
+          supabaseClient.functions.invoke('mercadopago-pix', {
+            body: {
+              action: 'create',
+              amount: state.checkoutTotal,
+              email,
+              phone,
+              description: `GHOST STORE: ${desc}`,
+              items: state.checkoutItems
+            }
+          }),
+          15000
+        );
+
+        if (error) throw new Error(error.message || 'Falha ao chamar função Mercado Pago.');
+        if (data?.error) throw new Error(data.error);
+        if (!data?.payment_id || !data?.qr_code) throw new Error('Resposta inválida do Mercado Pago.');
+
+        state.mpPaymentId = String(data.payment_id);
+        phoneInput.disabled = true;
+
+        document.getElementById('mpPaymentIdDisplay').textContent = `#${state.mpPaymentId}`;
+        document.getElementById('pixCopyInput').value = data.qr_code;
+
+        const qrImg = document.getElementById('mpQrCodeImg');
+        if (data.qr_code_base64) {
+          qrImg.src = `data:image/png;base64,${data.qr_code_base64}`;
+        }
+
+        document.getElementById('mpStepGenerate').classList.add('hidden');
+        document.getElementById('mpStepPay').classList.remove('hidden');
+        document.getElementById('mpPollingStatusText').textContent = 'Aguardando pagamento no Mercado Pago...';
+
+        let seconds = 1799;
+        state.pixTimerInterval = setInterval(() => {
+          seconds = Math.max(0, seconds - 1);
+          document.getElementById('pixCountdown').textContent = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+        }, 1000);
+
+        state.mpPollInterval = setInterval(() => checkMercadoPagoStatus(false), 4000);
+      } catch (err) {
+        errBox.textContent = `Erro Mercado Pago: ${err.message}`;
+        errBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Gerar QR Code PIX (Mercado Pago)';
+      }
+    }
+
+    async function checkMercadoPagoStatus(manualClick = false) {
+      if (!state.mpPaymentId || !state.currentUser) return;
+      const statusText = document.getElementById('mpPollingStatusText');
+      const checkBtn = document.getElementById('btnCheckMpNow');
+
+      if (manualClick) {
+        checkBtn.disabled = true;
+        statusText.textContent = 'Consultando Mercado Pago...';
+      }
+
+      try {
+        const { data, error } = await withTimeout(
+          supabaseClient.functions.invoke('mercadopago-pix', {
+            body: {
+              action: 'check',
+              payment_id: state.mpPaymentId,
+              email: state.currentUser.email.trim().toLowerCase(),
+              phone: document.getElementById('checkoutPhone').value.trim(),
+              items: state.checkoutItems,
+              amount: state.checkoutTotal,
+              coupon: state.coupon
+            }
+          }),
+          10000
+        );
+
+        if (error) throw new Error(error.message);
+        if (data?.error) throw new Error(data.error);
+
+        if (data?.status === 'approved' && data?.order_id) {
+          stopCheckoutTimers();
+          statusText.textContent = 'Pagamento aprovado! Abrindo chat de entrega...';
+
+          state.cart = [];
+          saveCart();
+          syncProductsFromSupabase();
+          loadLoggedUserOrders();
+          if (isCurrentUserAdmin()) loadAllAdminOrders();
+
+          await openOrderChat(data.order_id);
+          return;
+        }
+
+        if (manualClick) {
+          statusText.textContent = 'Ainda pendente. Assim que pagar, libera na hora!';
+        }
+      } catch (err) {
+        if (manualClick) statusText.textContent = `Aviso: ${err.message}`;
+      } finally {
+        if (manualClick) checkBtn.disabled = false;
+      }
+    }
+
+    function initSpotifyWidget() {
+      const c = document.getElementById('spotifyCoverCanvas');
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 96, 96);
+      g.addColorStop(0, '#ec1c6b'); g.addColorStop(1, '#4c1d95');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 96, 96);
+      ctx.fillStyle = '#fff'; ctx.font = '900 14px Inter, sans-serif'; ctx.fillText('GHOST', 18, 46);
+      ctx.font = '700 10px Inter, sans-serif'; ctx.fillText('FM 24H', 26, 62);
+
+      let playing = false;
+      document.getElementById('spotifyPlayBtn').onclick = () => {
+        playing = !playing;
+        document.getElementById('spotifyPlayIcon').classList.toggle('hidden', playing);
+        document.getElementById('spotifyPauseIcon').classList.toggle('hidden', !playing);
+        document.getElementById('spotifyEq').classList.toggle('hidden', !playing);
+      };
+
+      const collapse = () => {
+        document.getElementById('spotifyExpanded').classList.add('hidden');
+        document.getElementById('spotifyCollapsed').classList.remove('hidden');
+        document.getElementById('spotifyCollapsed').classList.add('flex');
+      };
+      const expand = () => {
+        document.getElementById('spotifyCollapsed').classList.add('hidden');
+        document.getElementById('spotifyCollapsed').classList.remove('flex');
+        document.getElementById('spotifyExpanded').classList.remove('hidden');
+      };
+
+      document.getElementById('btnCollapseSpotify').onclick = collapse;
+      document.getElementById('spotifyCollapsed').onclick = expand;
+
+      if (window.innerWidth < 640) collapse();
+    }
+
+    // INIT
+    document.addEventListener('DOMContentLoaded', async () => {
+      initCrispWatermarkFromBrand();
+      initSnowfall();
+      initSocialLinksModal();
+
+      document.getElementById('btnEnterStore').onclick = () => document.getElementById('welcomeOverlay').classList.add('is-hidden');
+      document.getElementById('btnWelcomeContact').onclick = () => { document.getElementById('welcomeOverlay').classList.add('is-hidden'); openModal('contactModal'); };
+
+      const searchInput = document.getElementById('searchInput');
+      const clearBtn = document.getElementById('clearSearchBtn');
+      searchInput.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        clearBtn.classList.toggle('hidden', !state.searchQuery);
+        renderCatalog();
+      });
+
+      const resetSearch = () => { state.searchQuery = ''; searchInput.value = ''; clearBtn.classList.add('hidden'); renderCatalog(); };
+      clearBtn.onclick = resetSearch;
+      document.getElementById('resetSearchInline').onclick = resetSearch;
+      document.getElementById('btnClearEmptySearch').onclick = resetSearch;
+
+      document.getElementById('btnOpenSupport').onclick = () => openModal('contactModal');
+      document.getElementById('btnOpenCart').onclick = openCart;
+      document.getElementById('cartBackdrop').onclick = closeCart;
+      document.getElementById('btnOpenAuth').onclick = () => { hideAuthFeedback(); openModal('authModal'); };
+
+      document.getElementById('checkoutPhone').addEventListener('input', (e) => { e.target.value = formatPhoneMask(e.target.value); });
+      document.getElementById('chatSendForm').addEventListener('submit', sendChatMessage);
+      document.getElementById('chatMessageInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); document.getElementById('chatSendForm').requestSubmit(); }
+      });
+
+      document.getElementById('formLogin').addEventListener('submit', handleLoginSubmit);
+      document.getElementById('formRegister').addEventListener('submit', handleRegisterSubmit);
+      document.getElementById('btnLogout').onclick = handleLogout;
+      document.getElementById('btnRefreshUserOrders').onclick = loadLoggedUserOrders;
+
+      document.getElementById('adminPhotoFile').addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try { const c = await compressImageFile(file); document.getElementById('adminPhotoUrl').value = ''; setAdminPhotoPreview(c); }
+        catch (err) { showAdminFeedback(err.message, true); }
+      });
+      document.getElementById('adminPhotoUrl').addEventListener('input', (e) => {
+        document.getElementById('adminPhotoFile').value = ''; setAdminPhotoPreview(e.target.value.trim());
+      });
+      document.getElementById('adminFilterProducts').addEventListener('input', (e) => { state.adminSearch = e.target.value; renderAdminProductsList(); });
+
+      document.getElementById('modalQtyMinus').onclick = () => updateModalQty(-1);
+      document.getElementById('modalQtyPlus').onclick = () => updateModalQty(1);
+      document.getElementById('modalAddCartBtn').onclick = () => {
+        if (!state.activeModalProduct) return;
+        addToCart(state.activeModalProduct, state.modalQty);
+        closeModal('productModal'); openCart();
+      };
+      document.getElementById('modalBuyNowBtn').onclick = () => {
+        if (!state.activeModalProduct) return;
+        startCheckout([{ id: state.activeModalProduct.id, title: state.activeModalProduct.title, price: Number(state.activeModalProduct.price), qty: state.modalQty }]);
+      };
+
+      document.getElementById('btnApplyCoupon').onclick = () => {
+        const code = document.getElementById('couponInput').value.trim().toUpperCase();
+        const fb = document.getElementById('couponFeedback');
+        fb.classList.remove('hidden');
+        if (code === 'GHOST10') { state.coupon = 'GHOST10'; fb.textContent = 'Cupom GHOST10 aplicado (10% OFF)!'; fb.className = 'text-[11px] mt-1 text-emerald-400'; }
+        else { state.coupon = null; fb.textContent = 'Cupom inválido. Tente GHOST10.'; fb.className = 'text-[11px] mt-1 text-rose-400'; }
+        renderCart();
+      };
+
+      document.getElementById('btnCheckoutPix').onclick = () => startCheckout([...state.cart]);
+      document.getElementById('btnCopyPixCode').onclick = () => {
+        const inp = document.getElementById('pixCopyInput');
+        inp.select(); navigator.clipboard.writeText(inp.value);
+        document.getElementById('btnCopyPixCode').textContent = 'Copiado!';
+        setTimeout(() => { document.getElementById('btnCopyPixCode').textContent = 'Copiar'; }, 1800);
+      };
+
+      document.getElementById('btnGenerateMpPix').onclick = generateMercadoPagoPix;
+      document.getElementById('btnCheckMpNow').onclick = () => checkMercadoPagoStatus(true);
+      document.getElementById('btnAdminSaveProduct').onclick = saveAdminProduct;
+
+      buildAZBar();
+      initSpotifyWidget();
+      renderCart();
+      renderCatalog();
+      syncProductsFromSupabase();
+
+      try {
+        const { data } = await withTimeout(supabaseClient.auth.getSession(), 4000);
+        if (data?.session?.user) await loadUserProfile(data.session.user);
+        else updateAuthUI();
+      } catch (_e) { updateAuthUI(); }
+
+      supabaseClient.auth.onAuthStateChange(async (_event, session) => {
+        await loadUserProfile(session?.user || null);
+      });
+    });
+  </script>
+</body>
+</html>
