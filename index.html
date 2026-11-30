@@ -257,7 +257,7 @@
 
     <!-- Category Tabs & Admin Shortcuts -->
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-0.5 max-w-full" role="tablist">
+      <div id="categoryTabsContainer" class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-0.5 max-w-full" role="tablist">
         <button id="tabCatAll" type="button" onclick="setCategoryFilter('all')" class="shrink-0 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full text-[11px] sm:text-xs font-bold transition-all cursor-pointer btn-ghost-purple text-white">
           Todos (<span id="countCatAll">0</span>)
         </button>
@@ -852,6 +852,24 @@
 
           <!-- SUB-ABA 2: PRODUTOS -->
           <div id="adminSubProducts" class="hidden space-y-4">
+            <!-- GERENCIADOR DE CATEGORIAS (ADMIN) -->
+            <div class="bg-[#14141c] border border-purple-500/30 rounded-xl p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <h4 class="text-xs font-extrabold text-purple-300 uppercase">Categorias da Vitrine</h4>
+                <span id="adminCategoryCount" class="text-[10px] text-zinc-400 font-semibold">2 ativas</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input id="adminNewCatName" type="text" placeholder="Nome (ex: Gift Cards)" class="h-9 px-3 rounded-lg bg-[#0d0c11] border border-white/10 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500" />
+                <input id="adminNewCatSlug" type="text" placeholder="Slug (ex: giftcard)" class="h-9 px-3 rounded-lg bg-[#0d0c11] border border-white/10 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500" />
+                <button id="btnAdminAddCategory" type="button" onclick="createAdminCategory()" class="h-9 px-3 rounded-full btn-ghost-purple text-white text-xs font-extrabold uppercase tracking-wider cursor-pointer">
+                  + Criar Categoria
+                </button>
+              </div>
+              <p id="adminCatFeedback" class="text-[11px] font-semibold hidden"></p>
+              <div id="adminCategoriesList" class="flex flex-wrap gap-1.5 pt-1"></div>
+            </div>
+
             <div class="bg-purple-950/25 border border-purple-500/30 rounded-xl p-3.5 space-y-3">
               <div class="flex items-center justify-between gap-2">
                 <h4 id="adminFormHeading" class="text-xs font-extrabold text-purple-300 uppercase">Cadastrar Novo Produto</h4>
@@ -869,10 +887,7 @@
                 </div>
                 <div>
                   <label class="text-[10px] text-zinc-400 block mb-1">Categoria</label>
-                  <select id="adminNewCategory" class="w-full h-9 px-3 rounded-lg bg-[#14141c] border border-white/10 text-xs text-white focus:outline-none focus:border-purple-500">
-                    <option value="streaming">Streaming</option>
-                    <option value="game">Conta Steam</option>
-                  </select>
+                  <select id="adminNewCategory" class="w-full h-9 px-3 rounded-lg bg-[#14141c] border border-white/10 text-xs text-white focus:outline-none focus:border-purple-500"></select>
                 </div>
                 <div>
                   <label class="text-[10px] text-zinc-400 block mb-1">Preço (R$)</label>
@@ -1140,6 +1155,80 @@
       }
     }
 
+    const DEFAULT_CATEGORIES = [
+      { slug: 'streaming', label: 'Streamings', singular: 'Streaming', badge: 'STREAMING 4K' },
+      { slug: 'game', label: 'Contas Steam', singular: 'Conta Steam', badge: 'CONTA STEAM' }
+    ];
+    const CUSTOM_CATEGORIES_KEY = 'ghost_custom_categories';
+
+    function slugifyCategory(text) {
+      return String(text || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 32);
+    }
+
+    function loadStoredCategories() {
+      try {
+        const raw = localStorage.getItem(CUSTOM_CATEGORIES_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(parsed)) return [];
+        return parsed.filter(c => c && c.slug && c.label);
+      } catch (_e) {
+        return [];
+      }
+    }
+
+    function saveStoredCategories(list) {
+      try {
+        const customOnly = (list || []).filter(
+          c => !DEFAULT_CATEGORIES.some(d => d.slug === c.slug)
+        );
+        localStorage.setItem(CUSTOM_CATEGORIES_KEY, JSON.stringify(customOnly));
+      } catch (_e) {}
+    }
+
+    function getAllCategories() {
+      const merged = [...DEFAULT_CATEGORIES];
+      const stored = loadStoredCategories();
+      for (const item of stored) {
+        if (!merged.some(m => m.slug === item.slug)) {
+          merged.push({
+            slug: item.slug,
+            label: item.label,
+            singular: item.singular || item.label,
+            badge: item.badge || item.label.toUpperCase()
+          });
+        }
+      }
+      if (Array.isArray(state?.categories)) {
+        for (const item of state.categories) {
+          if (item && item.slug && !merged.some(m => m.slug === item.slug)) {
+            merged.push({
+              slug: item.slug,
+              label: item.label || item.slug,
+              singular: item.singular || item.label || item.slug,
+              badge: item.badge || String(item.label || item.slug).toUpperCase()
+            });
+          }
+        }
+      }
+      return merged;
+    }
+
+    function getCategoryMeta(slug) {
+      const all = getAllCategories();
+      return all.find(c => c.slug === slug) || {
+        slug: slug || 'streaming',
+        label: slug || 'Outros',
+        singular: slug || 'Produto',
+        badge: String(slug || 'PRODUTO').toUpperCase()
+      };
+    }
+
     const FALLBACK_PRODUCTS = [
       { id: 'stream-netflix', title: 'Netflix Ultra HD 4K (30 Dias)', category: 'streaming', price: 4.60, stock_count: 42, cover_url: null, description: 'Acesso completo em Ultra HD 4K + HDR, perfil exclusivo com PIN e suporte 24h.' },
       { id: 'stream-hbomax', title: 'Max (HBO MAX) Platinum 4K', category: 'streaming', price: 4.60, stock_count: 38, cover_url: null, description: 'Catálogo completo HBO, Warner, DC e Champions League em 4K Dolby Atmos.' },
@@ -1156,6 +1245,7 @@
     ];
 
     const state = {
+      categories: [...DEFAULT_CATEGORIES, ...loadStoredCategories()],
       products: [...FALLBACK_PRODUCTS],
       categoryFilter: 'all',
       letterFilter: 'ALL',
@@ -2070,16 +2160,144 @@
           `).join('');
     }
 
+    function showCategoryFeedback(msg, isError = false) {
+      const el = document.getElementById('adminCatFeedback');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      el.className = isError
+        ? 'text-[11px] font-semibold text-rose-400'
+        : 'text-[11px] font-semibold text-emerald-400';
+    }
+
+    function syncCategorySelectsAndManager() {
+      const cats = getAllCategories();
+      const select = document.getElementById('adminNewCategory');
+      if (select) {
+        const currentVal = select.value;
+        select.innerHTML = cats
+          .map(c => `<option value="${escapeHtml(c.slug)}">${escapeHtml(c.singular || c.label)}</option>`)
+          .join('');
+        if (currentVal && cats.some(c => c.slug === currentVal)) {
+          select.value = currentVal;
+        }
+      }
+
+      const countEl = document.getElementById('adminCategoryCount');
+      if (countEl) countEl.textContent = `${cats.length} ativas`;
+
+      const listEl = document.getElementById('adminCategoriesList');
+      if (listEl) {
+        listEl.innerHTML = cats.map(c => {
+          const isDefault = DEFAULT_CATEGORIES.some(d => d.slug === c.slug);
+          return `
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.06] border border-white/10 text-[10px] font-bold text-zinc-200">
+              <span>${escapeHtml(c.label)}</span>
+              <span class="text-zinc-500 font-mono">(${escapeHtml(c.slug)})</span>
+              ${!isDefault ? `<button type="button" onclick="removeCustomCategory('${escapeHtml(c.slug)}')" title="Remover categoria" class="text-rose-400 hover:text-rose-300 cursor-pointer">✕</button>` : ''}
+            </span>
+          `;
+        }).join('');
+      }
+    }
+
+    async function createAdminCategory() {
+      if (!isCurrentUserAdmin()) return;
+      const nameInput = document.getElementById('adminNewCatName');
+      const slugInput = document.getElementById('adminNewCatSlug');
+      const label = (nameInput?.value || '').trim();
+      const slug = slugifyCategory((slugInput?.value || '').trim() || label);
+
+      if (!label || !slug) {
+        showCategoryFeedback('Informe um nome válido para a categoria.', true);
+        return;
+      }
+
+      const existing = getAllCategories();
+      if (existing.some(c => c.slug === slug || c.label.toLowerCase() === label.toLowerCase())) {
+        showCategoryFeedback('Essa categoria já existe.', true);
+        return;
+      }
+
+      const newCat = {
+        slug,
+        label,
+        singular: label,
+        badge: label.toUpperCase()
+      };
+
+      try {
+        await withTimeout(
+          supabaseClient.from('categories').insert([{ slug: newCat.slug, label: newCat.label, active: true }]),
+          5000
+        );
+      } catch (_e) {
+        // Caso a tabela 'categories' ainda não exista no Supabase, persiste localmente e na vitrine
+      }
+
+      state.categories = [...existing, newCat];
+      saveStoredCategories(state.categories);
+      if (nameInput) nameInput.value = '';
+      if (slugInput) slugInput.value = '';
+
+      syncCategorySelectsAndManager();
+      renderCategoryFilterBar();
+      renderCatalog();
+      showCategoryFeedback(`Categoria "${label}" criada!`, false);
+    }
+
+    async function removeCustomCategory(slug) {
+      if (!isCurrentUserAdmin() || !slug) return;
+      if (DEFAULT_CATEGORIES.some(d => d.slug === slug)) return;
+
+      try {
+        await withTimeout(supabaseClient.from('categories').delete().eq('slug', slug), 5000);
+      } catch (_e) {}
+
+      state.categories = getAllCategories().filter(c => c.slug !== slug);
+      saveStoredCategories(state.categories);
+      if (state.categoryFilter === slug) state.categoryFilter = 'all';
+
+      syncCategorySelectsAndManager();
+      renderCategoryFilterBar();
+      renderCatalog();
+      showCategoryFeedback('Categoria removida.', false);
+    }
+
+    function renderCategoryFilterBar() {
+      const container = document.getElementById('categoryTabsContainer');
+      if (!container) return;
+      const cats = getAllCategories();
+      const totalCount = state.products.length;
+
+      const makeBtnClass = (active) => active
+        ? 'shrink-0 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full text-[11px] sm:text-xs font-bold transition-all cursor-pointer btn-ghost-purple text-white'
+        : 'shrink-0 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full text-[11px] sm:text-xs font-bold transition-all cursor-pointer bg-[#27272a] hover:bg-[#32323a] border border-[#3f3f46] text-zinc-200';
+
+      let html = `<button id="tabCatAll" type="button" onclick="setCategoryFilter('all')" class="${makeBtnClass(state.categoryFilter === 'all')}">Todos (<span id="countCatAll">${totalCount}</span>)</button>`;
+
+      for (const c of cats) {
+        const count = state.products.filter(p => p.category === c.slug).length;
+        const safeId = c.slug.replace(/[^a-zA-Z0-9_-]/g, '');
+        html += `<button id="tabCat_${escapeHtml(safeId)}" type="button" onclick="setCategoryFilter('${escapeHtml(c.slug)}')" class="${makeBtnClass(state.categoryFilter === c.slug)}">${escapeHtml(c.label)} (<span id="countCat_${escapeHtml(safeId)}">${count}</span>)</button>`;
+      }
+
+      container.innerHTML = html;
+    }
+
     // VITRINE
     function drawProductArt(canvas, product) {
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
       const w = canvas.width, h = canvas.height;
       const isStream = product.category === 'streaming';
+      const isGame = product.category === 'game';
+      const meta = getCategoryMeta(product.category);
 
       const grad = ctx.createLinearGradient(0, 0, w, h);
       if (isStream) { grad.addColorStop(0, '#1e1035'); grad.addColorStop(0.55, '#4c1d95'); grad.addColorStop(1, '#be185d'); }
-      else { grad.addColorStop(0, '#0f172a'); grad.addColorStop(0.55, '#3b0764'); grad.addColorStop(1, '#7e22ce'); }
+      else if (isGame) { grad.addColorStop(0, '#0f172a'); grad.addColorStop(0.55, '#3b0764'); grad.addColorStop(1, '#7e22ce'); }
+      else { grad.addColorStop(0, '#13111c'); grad.addColorStop(0.55, '#581c87'); grad.addColorStop(1, '#9d174d'); }
       ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
 
       ctx.fillStyle = 'rgba(255,255,255,0.07)';
@@ -2095,12 +2313,34 @@
 
       ctx.fillStyle = isStream ? '#f472b6' : '#c084fc';
       ctx.font = '700 15px Inter, sans-serif';
-      ctx.fillText(isStream ? 'STREAMING 4K' : 'CONTA STEAM', 16, 32);
+      ctx.fillText(String(meta.badge || meta.label || 'PRODUTO').slice(0, 24), 16, 32);
     }
 
     async function syncProductsFromSupabase() {
       const dot = document.getElementById('adminDbDot');
       const txt = document.getElementById('adminDbText');
+
+      try {
+        const { data: catData } = await withTimeout(
+          supabaseClient.from('categories').select('*').eq('active', true).order('created_at', { ascending: true }),
+          4000
+        );
+        if (Array.isArray(catData) && catData.length > 0) {
+          state.categories = [...DEFAULT_CATEGORIES];
+          for (const row of catData) {
+            if (row?.slug && !state.categories.some(c => c.slug === row.slug)) {
+              state.categories.push({
+                slug: row.slug,
+                label: row.label || row.slug,
+                singular: row.label || row.slug,
+                badge: String(row.label || row.slug).toUpperCase()
+              });
+            }
+          }
+        }
+      } catch (_catErr) {}
+
+      // Garante que qualquer categoria já usada por produtos exista na lista
       try {
         const { data, error } = await withTimeout(
           supabaseClient.from('products').select('*').eq('active', true).order('created_at', { ascending: true }),
@@ -2109,23 +2349,41 @@
         if (error) throw error;
         if (Array.isArray(data) && data.length > 0) {
           state.products = data;
+          for (const p of data) {
+            if (p?.category && !getAllCategories().some(c => c.slug === p.category)) {
+              state.categories.push({
+                slug: p.category,
+                label: p.category.charAt(0).toUpperCase() + p.category.slice(1),
+                singular: p.category.charAt(0).toUpperCase() + p.category.slice(1),
+                badge: String(p.category).toUpperCase()
+              });
+            }
+          }
           if (dot && txt) { dot.className = 'w-2 h-2 rounded-full bg-emerald-400'; txt.textContent = `Online • ${data.length}`; }
         }
       } catch (_err) {
         if (dot && txt) { dot.className = 'w-2 h-2 rounded-full bg-amber-400'; txt.textContent = 'Local'; }
       }
+
+      syncCategorySelectsAndManager();
+      renderCategoryFilterBar();
       renderCatalog();
       if (isCurrentUserAdmin()) renderAdminProductsList();
     }
 
     function renderCatalog() {
+      renderCategoryFilterBar();
       const q = state.searchQuery.trim().toLowerCase();
       const streamings = state.products.filter(p => p.category === 'streaming');
       const games = state.products.filter(p => p.category === 'game');
+      const customCats = getAllCategories().filter(c => c.slug !== 'streaming' && c.slug !== 'game');
 
-      document.getElementById('countCatAll').textContent = state.products.length;
-      document.getElementById('countCatStreaming').textContent = streamings.length;
-      document.getElementById('countCatGame').textContent = games.length;
+      const allEl = document.getElementById('countCatAll');
+      const stEl = document.getElementById('countCatStreaming');
+      const gmEl = document.getElementById('countCatGame');
+      if (allEl) allEl.textContent = state.products.length;
+      if (stEl) stEl.textContent = streamings.length;
+      if (gmEl) gmEl.textContent = games.length;
 
       const filteredStreamings = streamings.filter(p => !q || p.title.toLowerCase().includes(q));
       const filteredGames = games.filter(p => {
@@ -2134,11 +2392,60 @@
         return matchQ && (state.letterFilter === 'ALL' || firstChar === state.letterFilter);
       });
 
-      document.getElementById('sectionStreamings').classList.toggle('hidden', state.categoryFilter === 'game' || (q && filteredStreamings.length === 0));
-      document.getElementById('sectionGames').classList.toggle('hidden', state.categoryFilter === 'streaming' || (q && filteredGames.length === 0));
+      const showStreamSection =
+        (state.categoryFilter === 'all' || state.categoryFilter === 'streaming') &&
+        (!q || filteredStreamings.length > 0);
+      const showGameSection =
+        (state.categoryFilter === 'all' || state.categoryFilter === 'game') &&
+        (!q || filteredGames.length > 0);
 
-      const totalVisible = (state.categoryFilter === 'game' ? 0 : filteredStreamings.length) +
-                           (state.categoryFilter === 'streaming' ? 0 : filteredGames.length);
+      document.getElementById('sectionStreamings').classList.toggle('hidden', !showStreamSection);
+      document.getElementById('sectionGames').classList.toggle('hidden', !showGameSection);
+
+      // Renderiza seções extras criadas pelo admin
+      let extraContainer = document.getElementById('customCategoriesSections');
+      if (!extraContainer) {
+        extraContainer = document.createElement('div');
+        extraContainer.id = 'customCategoriesSections';
+        extraContainer.className = 'space-y-7 sm:space-y-10';
+        document.getElementById('sectionGames').insertAdjacentElement('afterend', extraContainer);
+      }
+
+      let extraVisibleCount = 0;
+      const extraSectionsToRender = [];
+
+      for (const cat of customCats) {
+        const catItems = state.products.filter(p => p.category === cat.slug && (!q || p.title.toLowerCase().includes(q)));
+        const shouldShow =
+          (state.categoryFilter === 'all' || state.categoryFilter === cat.slug) &&
+          (!q || catItems.length > 0);
+        if (shouldShow) {
+          extraVisibleCount += catItems.length;
+          extraSectionsToRender.push({ cat, items: catItems });
+        }
+      }
+
+      extraContainer.innerHTML = extraSectionsToRender.map(({ cat, items }) => {
+        const safeGridId = `gridCat_${cat.slug.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+        return `
+          <section class="space-y-3 sm:space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="inline-flex items-center px-3 py-1.5 sm:px-4 sm:py-1.5 rounded-full bg-[#27272a] border border-[#3f3f46] shadow-sm">
+                <span class="text-[10px] sm:text-xs font-semibold tracking-wider text-zinc-100 uppercase">
+                  --- ${escapeHtml(cat.label)} ---
+                </span>
+              </div>
+              <span class="text-[11px] sm:text-xs text-zinc-400 font-medium">${items.length} produto(s)</span>
+            </div>
+            <div id="${safeGridId}" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-4"></div>
+          </section>
+        `;
+      }).join('');
+
+      const totalVisible =
+        (showStreamSection ? filteredStreamings.length : 0) +
+        (showGameSection ? filteredGames.length : 0) +
+        extraVisibleCount;
 
       const searchInfo = document.getElementById('searchResultInfo');
       const emptyState = document.getElementById('emptySearchState');
@@ -2155,6 +2462,11 @@
       renderProductGrid('gridStreamings', filteredStreamings);
       const visibleGames = filteredGames.slice(0, state.gamesLimit);
       renderProductGrid('gridGames', visibleGames);
+
+      for (const { cat, items } of extraSectionsToRender) {
+        const safeGridId = `gridCat_${cat.slug.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+        renderProductGrid(safeGridId, items);
+      }
 
       document.getElementById('gamesShowingLabel').textContent = `${visibleGames.length} de ${filteredGames.length}`;
       document.getElementById('emptyGamesLetterState').classList.toggle('hidden', filteredGames.length > 0 || Boolean(q));
@@ -2225,12 +2537,6 @@
 
     function setCategoryFilter(cat) {
       state.categoryFilter = cat;
-      const map = { all: 'tabCatAll', streaming: 'tabCatStreaming', game: 'tabCatGame' };
-      Object.entries(map).forEach(([key, id]) => {
-        document.getElementById(id).className = key === cat
-          ? 'shrink-0 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full text-[11px] sm:text-xs font-bold transition-all cursor-pointer btn-ghost-purple text-white'
-          : 'shrink-0 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full text-[11px] sm:text-xs font-bold transition-all cursor-pointer bg-[#27272a] hover:bg-[#32323a] border border-[#3f3f46] text-zinc-200';
-      });
       renderCatalog();
     }
 
@@ -2608,6 +2914,7 @@
       document.getElementById('btnAdminSaveProduct').onclick = saveAdminProduct;
 
       buildAZBar();
+      syncCategorySelectsAndManager();
       initSpotifyWidget();
       renderCart();
       renderCatalog();
