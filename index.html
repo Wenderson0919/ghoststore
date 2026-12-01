@@ -595,7 +595,7 @@
           </div>
           <div>
             <label class="text-[11px] font-semibold text-zinc-300 block mb-1">Telefone / WhatsApp *</label>
-            <input id="checkoutPhone" type="tel" required maxlength="16" placeholder="(98) 98999999" class="w-full h-9 px-3 rounded-lg bg-[#16161f] border border-[#2a2a36] text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500 disabled:opacity-60" />
+            <input id="checkoutPhone" type="tel" required maxlength="16" placeholder="(98) 981776881" class="w-full h-9 px-3 rounded-lg bg-[#16161f] border border-[#2a2a36] text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-purple-500 disabled:opacity-60" />
           </div>
         </div>
 
@@ -1734,17 +1734,46 @@
 
       try {
         const { data, error } = await withTimeout(
-          supabaseClient.auth.signUp({ email, password, options: { data: { full_name: fullName } } }),
+          supabaseClient.auth.signUp({
+            email,
+            password,
+            options: {
+              data: { full_name: fullName },
+              emailRedirectTo: window.location.origin
+            }
+          }),
           7000
         );
         if (error) throw error;
-        if (data?.session && data?.user) {
-          await loadUserProfile(data.user);
-          document.getElementById('formRegister').reset();
+
+        let activeSession = data?.session || null;
+        let activeUser = data?.user || null;
+
+        // Se o signUp não retornou sessão imediatamente, faz login direto com e-mail e senha
+        if (!activeSession) {
+          const { data: signInData, error: signInError } = await withTimeout(
+            supabaseClient.auth.signInWithPassword({ email, password }),
+            7000
+          );
+          if (signInError) {
+            throw new Error(
+              'Conta criada, mas o Supabase ainda exige confirmação de e-mail. No painel do Supabase, vá em Authentication > Sign In / Providers > Email e desative "Confirm email".'
+            );
+          }
+          activeSession = signInData?.session || null;
+          activeUser = signInData?.user || activeUser;
+        }
+
+        if (activeUser) {
+          await loadUserProfile(activeUser);
+        }
+
+        document.getElementById('formRegister').reset();
+
+        if (Array.isArray(state.pendingCheckoutItems) && state.pendingCheckoutItems.length > 0) {
           resumePendingPurchaseIfAny();
         } else {
-          showAuthFeedback('Conta criada! Verifique seu e-mail ou desative "Confirm email" no Supabase.', 'success');
-          document.getElementById('formRegister').reset();
+          closeModal('authModal');
         }
       } catch (err) { showAuthFeedback(translateAuthError(err.message), 'error'); }
       finally { btn.disabled = false; btn.textContent = 'Criar Minha Conta'; }
